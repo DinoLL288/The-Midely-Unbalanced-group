@@ -1,6 +1,19 @@
 {
   "items": [
-    { "id": "t1", "text": "Pick the next hangout date", "done": false },
-    { "id": "t2", "text": "Add more ideas to the bucket list", "done": false }
+    {
+      "id": "t1",
+      "text": "Pick the next hangout date",
+      "done": false
+    },
+    {
+      "id": "t2",
+      "text": "Add more ideas to the bucket list",
+      "done": false
+    },
+    {
+      "id": "513160de-2a04-4152-b472-892cf03f8328",
+      "text": "__token write test__",
+      "done": false
+    }
   ]
 }
