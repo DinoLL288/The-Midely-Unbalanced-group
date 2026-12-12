@@ -234,6 +234,7 @@
         <button class="tick" type="button" data-toggle="${esc(item.id)}" aria-label="${item.done ? 'Mark not done' : 'Mark done'}">${item.done ? '✓' : ''}</button>
         <div class="item-info">
           <span class="item-title">${esc(item.text)}</span>
+          ${item.date ? `<span class="item-meta">📅 ${esc(formatDate(item.date))}${item.startTime ? ' · ' + esc(item.startTime + (item.endTime ? '–' + item.endTime : '')) : ''}</span>` : ''}
           ${item.addedBy ? `<span class="item-meta">added by ${esc(userName(item.addedBy))}</span>` : ''}
         </div>
         <button class="btn btn-danger btn-small" type="button" data-remove="${esc(item.id)}">Remove</button>
@@ -273,11 +274,18 @@
     const add = async () => {
       const text = (input?.value || '').trim();
       if (!text) { input?.focus(); return; }
+      const date = $('todoDate')?.value || '';
+      const startTime = ($('todoStartTime')?.value || '').trim();
+      const endTime = ($('todoEndTime')?.value || '').trim();
+      if (startTime && endTime && endTime <= startTime) { setStatus('End time must be after start time.', 'err'); return; }
       addBtn.disabled = true;
       setStatus('Adding…');
       try {
-        const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'add', text, addedBy: currentUserId() }) });
+        const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'add', text, addedBy: currentUserId(), date, startTime, endTime }) });
         input.value = '';
+        if ($('todoDate')) $('todoDate').value = '';
+        if ($('todoStartTime')) $('todoStartTime').value = '';
+        if ($('todoEndTime')) $('todoEndTime').value = '';
         renderTodo(json.items);
         setStatus('');
       } catch (e) { setStatus(e.message, 'err'); }
@@ -304,6 +312,7 @@
   calMonth.setDate(1);
   let calEvents = [];
   let unavailEntries = [];
+  let calTodos = [];
   let editingEventId = null;
 
   const evStart = (ev) => ev.startTime || ev.time || '';
@@ -342,6 +351,8 @@
     for (const ev of calEvents) (byDate[ev.date] = byDate[ev.date] || []).push(ev);
     const unavailByDate = {};
     for (const entry of unavailEntries) (unavailByDate[entry.date] = unavailByDate[entry.date] || []).push(entry);
+    const todosByDate = {};
+    for (const todo of calTodos) if (todo.date && !todo.done) (todosByDate[todo.date] = todosByDate[todo.date] || []).push(todo);
     for (const k of Object.keys(byDate)) {
       byDate[k].sort((a, b) => (evStart(a) || '99:99').localeCompare(evStart(b) || '99:99') || a.title.localeCompare(b.title));
     }
@@ -356,6 +367,7 @@
       const iso = dateISO(cy, cm, cd);
       const dayEvents = byDate[iso] || [];
       const dayUnavail = unavailByDate[iso] || [];
+      const dayTodos = todosByDate[iso] || [];
       const isToday = iso === today;
       const shown = dayEvents.slice(0, 2);
       const more = dayEvents.length - shown.length;
@@ -370,6 +382,7 @@
           ${evTimeLabel(ev) ? `<span class="cal-event-time">${esc(evTimeLabel(ev))}</span>` : ''}
         </div>`).join('')}
         ${more > 0 ? `<div class="cal-event-more">+${more} more</div>` : ''}
+        ${dayTodos.map(todo => `<div class="cal-todo" data-todo-id="${esc(todo.id)}" title="To-do: ${esc(todo.text)}">✅ ${esc(todo.text)}${todo.startTime ? ` <span class="cal-event-time">${esc(todo.startTime + (todo.endTime ? '–' + todo.endTime : ''))}</span>` : ''}</div>`).join('')}
         ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${esc(userName(entry.user))}</div>`).join('')}
       </div>`;
     }
@@ -380,7 +393,10 @@
     const list = $('agendaList');
     if (!list) return;
     const today = todayISO();
-    const upcoming = calEvents
+    const todoAsEvents = calTodos
+      .filter(todo => todo.date && !todo.done)
+      .map(todo => ({ id: 'todo-' + todo.id, title: '✅ ' + todo.text, date: todo.date, startTime: todo.startTime, endTime: todo.endTime, notes: 'To-do', addedBy: todo.addedBy, isTodo: true }));
+    const upcoming = [...calEvents, ...todoAsEvents]
       .filter(ev => ev.date >= today)
       .sort((a, b) => a.date.localeCompare(b.date) || (evStart(a) || '99:99').localeCompare(evStart(b) || '99:99') || a.title.localeCompare(b.title))
       .slice(0, 20);
@@ -400,7 +416,9 @@
           <div class="agenda-meta">${esc(meta)}</div>
         </div>
         <div class="agenda-actions">
-          <button class="btn btn-secondary btn-small" type="button" data-edit-event="${esc(ev.id)}">Edit</button>
+          ${ev.isTodo
+            ? '<a class="btn btn-secondary btn-small" href="todo.html">To-do list</a>'
+            : `<button class="btn btn-secondary btn-small" type="button" data-edit-event="${esc(ev.id)}">Edit</button>`}
         </div>
       </div>`;
     }).join('');
@@ -528,6 +546,7 @@
     $('addEventBtn')?.addEventListener('click', () => openEventModal(todayISO(), null));
 
     grid.addEventListener('click', (e) => {
+      if (e.target.closest('[data-todo-id]')) { window.location.href = 'todo.html'; return; }
       const eventEl = e.target.closest('[data-event-id]');
       if (eventEl) { openEventModal(null, eventEl.getAttribute('data-event-id')); return; }
       const dayEl = e.target.closest('[data-date]');
@@ -573,12 +592,14 @@
     renderCalendarAll();
     renderUnavailPanel();
     try {
-      const [calJson, unavailJson] = await Promise.all([
+      const [calJson, unavailJson, todoJson] = await Promise.all([
         api('/api/calendar'),
-        api('/api/unavailability').catch(() => ({ entries: [] }))
+        api('/api/unavailability').catch(() => ({ entries: [] })),
+        api('/api/todo-list').catch(() => ({ items: [] }))
       ]);
       calEvents = Array.isArray(calJson.events) ? calJson.events : [];
       unavailEntries = Array.isArray(unavailJson.entries) ? unavailJson.entries : [];
+      calTodos = Array.isArray(todoJson.items) ? todoJson.items : [];
       renderCalendarAll();
       renderUnavailPanel();
     } catch (e) {

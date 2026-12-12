@@ -11,7 +11,7 @@ to-do list that everyone can see and edit from any device.
 | `index.html` | Home — links to the three tools, with a live count on each card |
 | `calendar.html` | Shared month calendar. Click a day to add an event (with start and end times), click an event to edit or delete it. Mark your own unavailable days and see everyone else's on the calendar. Upcoming events are listed underneath |
 | `bucket.html` | Bucket list — things we want to do together, with a progress bar |
-| `todo.html` | To-do list — the practical stuff, with a progress bar |
+| `todo.html` | To-do list — the practical stuff, with a progress bar. Give a task a date/time and it shows on the calendar too |
 
 ## How the data works
 
@@ -50,6 +50,22 @@ lists on every device.
 
 Without those variables the pages still load, but the lists and calendar
 can't load or save — the API returns "Missing GITHUB_REPO or GITHUB_TOKEN".
+
+## Calendar sync (.ics feed)
+
+Events, dated to-dos and unavailability are also published as a private
+iCalendar feed that Google Calendar / Apple Calendar can subscribe to:
+
+```
+https://the-midely-unbalanced-group.pages.dev/api/calendar-feed.ics?token=<FEED_TOKEN>
+```
+
+`FEED_TOKEN` is another Cloudflare environment variable (a long random
+string). Without it, or with the wrong token, the feed returns 404.
+Anyone with the full link can read the calendar, so treat it like a
+password. To subscribe: Google Calendar → Settings → Add calendar →
+From URL, paste the link. iPhone: Settings → Calendar → Accounts →
+Add Account → Other → Add Subscribed Calendar.
 
 ## Running it locally
 

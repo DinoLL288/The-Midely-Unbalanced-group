@@ -32,15 +32,36 @@ function cleanText(value) {
   return String(value || '').trim().slice(0, 200);
 }
 
+function isValidDate(value) {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+function normalizeTime(value) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(value || '').trim());
+  if (!m) return '';
+  const h = Number(m[1]), min = Number(m[2]);
+  if (h > 23 || min > 59) return '';
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
 function normalizeItem(value) {
   if (!value || typeof value !== 'object') return null;
   const text = cleanText(value.text);
   if (!text) return null;
+  const date = typeof value.date === 'string' && isValidDate(value.date) ? value.date : '';
   return {
     id: typeof value.id === 'string' && value.id ? value.id : newId(),
     text,
     done: value.done === true,
-    addedBy: String(value.addedBy || '').trim().slice(0, 40)
+    addedBy: String(value.addedBy || '').trim().slice(0, 40),
+    date,
+    startTime: date ? normalizeTime(value.startTime) : '',
+    endTime: date ? normalizeTime(value.endTime) : ''
   };
 }
 
@@ -98,7 +119,11 @@ export async function onRequestPost(context) {
     if (action === 'add') {
       const text = cleanText(body.text);
       if (!text) return jsonResponse({ error: 'Text required' }, 400);
-      const item = { id: newId(), text, done: false, addedBy: String(body.addedBy || '').trim().slice(0, 40) };
+      const date = typeof body.date === 'string' && isValidDate(body.date.trim()) ? body.date.trim() : '';
+      const startTime = date ? normalizeTime(body.startTime) : '';
+      const endTime = date ? normalizeTime(body.endTime) : '';
+      if (startTime && endTime && endTime <= startTime) return jsonResponse({ error: 'End time must be after start time' }, 400);
+      const item = { id: newId(), text, done: false, addedBy: String(body.addedBy || '').trim().slice(0, 40), date, startTime, endTime };
       store.items.push(item);
       await saveStore(store, `Add to-do item: ${text}`);
       return jsonResponse({ ok: true, items: store.items });

@@ -31,6 +31,20 @@
         <input class="input" id="todoInput" type="text" placeholder="e.g. Pick the next hangout date" maxlength="200" autocomplete="off">
         <button class="btn btn-primary" id="todoAddBtn" type="button">Add task</button>
       </div>
+      <div class="field-row todo-when">
+        <div class="field">
+          <label for="todoDate">Date (optional — puts it on the calendar)</label>
+          <input class="input" id="todoDate" type="date">
+        </div>
+        <div class="field">
+          <label for="todoStartTime">Start time</label>
+          <input class="input" id="todoStartTime" type="time">
+        </div>
+        <div class="field">
+          <label for="todoEndTime">End time</label>
+          <input class="input" id="todoEndTime" type="time">
+        </div>
+      </div>
       <p class="status" id="pageStatus" role="status" aria-live="polite"></p>
     </section>
 
