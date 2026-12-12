@@ -50,7 +50,7 @@ function cleanText(value, max) {
 }
 
 const STORE_PATH = 'data/calendar.json';
-const REPEATS = ['weekly', 'fortnightly', 'monthly'];
+const REPEATS = ['2days', '3days', '4days', 'weekly', 'fortnightly', 'monthly', 'yearly'];
 
 function cleanRepeat(body, date) {
   const repeat = REPEATS.includes(body.repeat) ? body.repeat : '';

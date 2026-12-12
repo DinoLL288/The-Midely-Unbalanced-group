@@ -545,7 +545,7 @@
     return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
 
-  const REPEAT_LABELS = { weekly: 'every week', fortnightly: 'every 2 weeks', monthly: 'every month' };
+  const REPEAT_LABELS = { '2days': 'every 2 days', '3days': 'every 3 days', '4days': 'every 4 days', weekly: 'every week', fortnightly: 'every 2 weeks', monthly: 'every month', yearly: 'every year' };
   function expandEvents(events, fromISO, toISO) {
     const out = [];
     for (const ev of events) {
@@ -559,13 +559,13 @@
         const iso = dateISO(y, m - 1, d);
         if (iso > until) break;
         if (iso >= fromISO) out.push({ ...ev, date: iso, seriesDate: ev.date });
-        if (ev.repeat === 'monthly') {
-          m += 1;
-          if (m > 12) { m = 1; y += 1; }
+        if (ev.repeat === 'monthly' || ev.repeat === 'yearly') {
+          if (ev.repeat === 'monthly') { m += 1; if (m > 12) { m = 1; y += 1; } }
+          else { y += 1; }
           const dim = new Date(y, m, 0).getDate();
           d = Math.min(Number(ev.date.split('-')[2]), dim);
         } else {
-          const step = ev.repeat === 'fortnightly' ? 14 : 7;
+          const step = { '2days': 2, '3days': 3, '4days': 4, weekly: 7, fortnightly: 14 }[ev.repeat] || 7;
           const dt = new Date(Date.UTC(y, m - 1, d + step));
           y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
         }

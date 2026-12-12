@@ -83,7 +83,7 @@ function vevent(lines, { uid, stamp, title, date, startTime, endTime, descriptio
     lines.push(`DTSTART;VALUE=DATE:${date.replace(/-/g, '')}`);
     lines.push(`DTEND;VALUE=DATE:${nextDay(date)}`);
   }
-  const RRULES = { weekly: 'FREQ=WEEKLY', fortnightly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY' };
+  const RRULES = { '2days': 'FREQ=DAILY;INTERVAL=2', '3days': 'FREQ=DAILY;INTERVAL=3', '4days': 'FREQ=DAILY;INTERVAL=4', weekly: 'FREQ=WEEKLY', fortnightly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY', yearly: 'FREQ=YEARLY' };
   if (RRULES[repeat]) {
     let rule = RRULES[repeat];
     if (isValidDate(repeatUntil)) rule += `;UNTIL=${startTime ? toUtcIcs(repeatUntil, '23:59') : repeatUntil.replace(/-/g, '')}`;
