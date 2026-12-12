@@ -1,1 +1,15 @@
-{"placements":[],"imports":[]}
+{
+  "placements": [
+    {
+      "id": "6e4fd369-2d03-4725-b920-30a95379b68a",
+      "stickerId": "fire",
+      "kind": "emoji",
+      "page": "index",
+      "x": 728,
+      "y": 432,
+      "size": 1,
+      "user": "u4"
+    }
+  ],
+  "imports": []
+}
