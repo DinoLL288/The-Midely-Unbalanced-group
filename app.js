@@ -217,6 +217,18 @@
           window.location.href = 'index.html';
         });
       });
+      grid.querySelectorAll('.user-avatar-img').forEach(img => {
+        img.addEventListener('error', () => {
+          const card = img.closest('.user-card');
+          const pick = card ? card.querySelector('[data-pick]') : null;
+          const u = pick ? users.find(v => v.id === pick.dataset.pick) : null;
+          const span = document.createElement('span');
+          span.className = 'user-avatar';
+          span.style.background = (u && u.color) || '#4aa8e0';
+          span.textContent = (u && u.avatar) || '⭐';
+          img.replaceWith(span);
+        }, { once: true });
+      });
       grid.querySelectorAll('[data-pfp]').forEach(btn => {
         btn.addEventListener('click', () => {
           const u = users.find(v => v.id === btn.dataset.pfp);
