@@ -2,27 +2,39 @@
   "users": [
     {
       "id": "u1",
-      "name": "Luke"
+      "name": "Luke",
+      "avatar": "🦊",
+      "color": "#4aa8e0"
     },
     {
       "id": "u2",
-      "name": "Charlotte"
-    },
-    {
-      "id": "u3",
-      "name": "Alex"
-    },
-    {
-      "id": "u4",
-      "name": "Leo"
-    },
-    {
-      "id": "u5",
-      "name": "William"
+      "name": "Charlotte",
+      "avatar": "🌸",
+      "color": "#f28bb4"
     },
     {
       "id": "u6",
-      "name": "Isabella"
+      "name": "Isabella",
+      "avatar": "🦋",
+      "color": "#9b7ede"
+    },
+    {
+      "id": "u3",
+      "name": "Alex",
+      "avatar": "🎮",
+      "color": "#5cb87a"
+    },
+    {
+      "id": "u4",
+      "name": "Leo",
+      "avatar": "🦁",
+      "color": "#f2994a"
+    },
+    {
+      "id": "u5",
+      "name": "William",
+      "avatar": "🚀",
+      "color": "#3fb8af"
     }
   ]
 }

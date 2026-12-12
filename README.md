@@ -7,7 +7,7 @@ to-do list that everyone can see and edit from any device.
 
 | Page | What it does |
 | --- | --- |
-| `login.html` | Pick your account — 6 accounts, no password, just tap your name (✏️ renames an account). The site remembers you on that device |
+| `login.html` | Pick your account — Luke, Charlotte, Isabella, Alex, Leo and William. No password, just tap your name. 🎨 chooses a profile picture, ✏️ renames an account. The site remembers you on that device |
 | `index.html` | Home — links to the three tools, with a live count on each card |
 | `calendar.html` | Shared month calendar. Click a day to add an event (with start and end times), click an event to edit or delete it. Mark your own unavailable days and see everyone else's on the calendar. Upcoming events are listed underneath |
 | `bucket.html` | Bucket list — things we want to do together, with a progress bar |
@@ -95,6 +95,7 @@ bucket.html         bucket list page
 todo.html           to-do list page
 style.css           all the styling
 app.js              all the page logic (one file, runs on every page)
+dialog.js           the custom popup (same as the Charlotte- site)
 favicon.svg         site icon
 data/               the shared data, as JSON
 functions/api/      Cloudflare Pages Functions that read/write the data

@@ -29,13 +29,15 @@ function cleanName(value) {
 }
 
 const STORE_PATH = 'data/users.json';
+const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸','⭐','🍓','🍕','🎮','🎧','⚽','🚀','🌈','🔥','💎','🎸','🐱','🐶','🦁','🐨'];
+const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
 const DEFAULT_USERS = [
-  { id: 'u1', name: 'Luke' },
-  { id: 'u2', name: 'Charlotte' },
-  { id: 'u3', name: 'Alex' },
-  { id: 'u4', name: 'Leo' },
-  { id: 'u5', name: 'William' },
-  { id: 'u6', name: 'Isabella' }
+  { id: 'u1', name: 'Luke', avatar: '🦊', color: '#4aa8e0' },
+  { id: 'u2', name: 'Charlotte', avatar: '🌸', color: '#f28bb4' },
+  { id: 'u6', name: 'Isabella', avatar: '🦋', color: '#9b7ede' },
+  { id: 'u3', name: 'Alex', avatar: '🎮', color: '#5cb87a' },
+  { id: 'u4', name: 'Leo', avatar: '🦁', color: '#f2994a' },
+  { id: 'u5', name: 'William', avatar: '🚀', color: '#3fb8af' }
 ];
 
 function normalizeUser(value) {
@@ -43,7 +45,12 @@ function normalizeUser(value) {
   const id = typeof value.id === 'string' && value.id ? value.id : '';
   const name = cleanName(value.name);
   if (!id || !name) return null;
-  return { id, name };
+  return {
+    id,
+    name,
+    avatar: AVATARS.includes(value.avatar) ? value.avatar : '⭐',
+    color: COLORS.includes(value.color) ? value.color : COLORS[0]
+  };
 }
 
 async function getStore(env) {
@@ -102,6 +109,17 @@ export async function onRequestPost(context) {
       if (!name) return jsonResponse({ error: 'Name required' }, 400);
       user.name = name;
       await saveStore(store, `Rename account ${user.id} to ${name}`);
+      return jsonResponse({ ok: true, users: store.users });
+    }
+
+    if (action === 'avatar') {
+      const user = store.users.find(v => v && v.id === body.id);
+      if (!user) return jsonResponse({ error: 'Account not found' }, 404);
+      if (!AVATARS.includes(body.avatar)) return jsonResponse({ error: 'Pick a profile picture from the options' }, 400);
+      if (!COLORS.includes(body.color)) return jsonResponse({ error: 'Pick a colour from the options' }, 400);
+      user.avatar = body.avatar;
+      user.color = body.color;
+      await saveStore(store, `Change ${user.name}'s profile picture`);
       return jsonResponse({ ok: true, users: store.users });
     }
 

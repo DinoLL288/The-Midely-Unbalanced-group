@@ -57,11 +57,78 @@
     return id || '';
   };
 
+  const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸','⭐','🍓','🍕','🎮','🎧','⚽','🚀','🌈','🔥','💎','🎸','🐱','🐶','🦁','🐨'];
+  const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
+  const userAvatar = (id) => {
+    const u = users.find(v => v.id === id);
+    if (u && u.avatar) return u.avatar;
+    if (id && id === currentUserId()) { try { return localStorage.getItem('mug-user-avatar') || '👤'; } catch { return '👤'; } }
+    return '👤';
+  };
+
   function renderUserChip() {
     const chip = $('userChip');
     if (!chip) return;
     const id = currentUserId();
-    chip.textContent = id ? '👤 ' + userName(id) : '👤 Sign in';
+    chip.textContent = id ? userAvatar(id) + ' ' + userName(id) : '👤 Sign in';
+  }
+
+  // Profile picture picker, in the same custom popup as the Charlotte- site.
+  function openPfpPicker(user, onSaved) {
+    let pickedAvatar = AVATARS.includes(user.avatar) ? user.avatar : AVATARS[0];
+    let pickedColor = COLORS.includes(user.color) ? user.color : COLORS[0];
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'site-dialog';
+    dialog.innerHTML = `
+      <form class="site-dialog-form" method="dialog">
+        <p class="site-dialog-eyebrow">Profile picture</p>
+        <h2 class="site-dialog-title">Pick ${esc(user.name)}'s picture</h2>
+        <div class="pfp-preview">
+          <span class="user-avatar" id="pfpPreview"></span>
+          <span class="user-name">${esc(user.name)}</span>
+        </div>
+        <div class="pfp-grid">
+          ${AVATARS.map(a => `<button class="pfp-option" type="button" data-avatar="${a}" aria-label="Choose ${a}">${a}</button>`).join('')}
+        </div>
+        <div class="pfp-colors">
+          ${COLORS.map(c => `<button class="pfp-color" type="button" data-color="${c}" style="background:${c}" aria-label="Choose colour ${c}"></button>`).join('')}
+        </div>
+        <div class="site-dialog-actions">
+          <button class="site-dialog-button" type="button" id="pfpCancel">Cancel</button>
+          <button class="site-dialog-button is-primary" type="submit">Save</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dialog);
+
+    const preview = dialog.querySelector('#pfpPreview');
+    const paint = () => {
+      preview.textContent = pickedAvatar;
+      preview.style.background = pickedColor;
+      dialog.querySelectorAll('[data-avatar]').forEach(b => b.classList.toggle('selected', b.dataset.avatar === pickedAvatar));
+      dialog.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('selected', b.dataset.color === pickedColor));
+    };
+    dialog.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', () => { pickedAvatar = b.dataset.avatar; paint(); }));
+    dialog.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => { pickedColor = b.dataset.color; paint(); }));
+    paint();
+
+    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); };
+    dialog.querySelector('#pfpCancel').addEventListener('click', close);
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    dialog.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        setStatus('Saving…');
+        const json = await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'avatar', id: user.id, avatar: pickedAvatar, color: pickedColor }) });
+        users = Array.isArray(json.users) ? json.users : users;
+        if (user.id === currentUserId()) { try { localStorage.setItem('mug-user-avatar', pickedAvatar); } catch {} }
+        close();
+        renderUserChip();
+        if (onSaved) onSaved();
+        setStatus('');
+      } catch (err) { setStatus(err.message, 'err'); }
+    });
+    dialog.showModal();
   }
 
   async function loadUsers() {
@@ -80,10 +147,11 @@
       grid.innerHTML = users.map(u => `
         <div class="user-card ${u.id === me ? 'current' : ''}">
           <button class="user-pick" type="button" data-pick="${esc(u.id)}">
-            <span class="user-avatar">${esc(u.name.trim().charAt(0).toUpperCase() || '?')}</span>
+            <span class="user-avatar" style="background:${esc(u.color || '#4aa8e0')}">${esc(u.avatar || '⭐')}</span>
             <span class="user-name">${esc(u.name)}</span>
             ${u.id === me ? '<span class="user-current-tag">Signed in</span>' : ''}
           </button>
+          <button class="user-pfp-btn" type="button" data-pfp="${esc(u.id)}" aria-label="Change ${esc(u.name)}'s profile picture">🎨</button>
           <button class="user-rename" type="button" data-rename="${esc(u.id)}" aria-label="Rename ${esc(u.name)}">✏️</button>
         </div>
       `).join('');
@@ -94,15 +162,28 @@
           try {
             localStorage.setItem(USER_KEY, u.id);
             localStorage.setItem(USER_NAME_KEY, u.name);
+            localStorage.setItem('mug-user-avatar', u.avatar || '👤');
           } catch {}
           window.location.href = 'index.html';
+        });
+      });
+      grid.querySelectorAll('[data-pfp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const u = users.find(v => v.id === btn.dataset.pfp);
+          if (u) openPfpPicker(u, render);
         });
       });
       grid.querySelectorAll('[data-rename]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const u = users.find(v => v.id === btn.dataset.rename);
           if (!u) return;
-          const name = window.prompt('Name for this account:', u.name);
+          const name = await window.siteDialog.prompt('What should this account be called?', {
+            eyebrow: 'Rename account',
+            title: 'Rename ' + u.name,
+            defaultValue: u.name,
+            maxLength: 30,
+            confirmText: 'Save name'
+          });
           if (name === null) return;
           const trimmed = name.trim();
           if (!trimmed || trimmed === u.name) return;
@@ -383,7 +464,7 @@
         </div>`).join('')}
         ${more > 0 ? `<div class="cal-event-more">+${more} more</div>` : ''}
         ${dayTodos.map(todo => `<div class="cal-todo" data-todo-id="${esc(todo.id)}" title="To-do: ${esc(todo.text)}">✅ ${esc(todo.text)}${todo.startTime ? ` <span class="cal-event-time">${esc(todo.startTime + (todo.endTime ? '–' + todo.endTime : ''))}</span>` : ''}</div>`).join('')}
-        ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${esc(userName(entry.user))}</div>`).join('')}
+        ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${esc(userAvatar(entry.user))} ${esc(userName(entry.user))}</div>`).join('')}
       </div>`;
     }
     grid.innerHTML = html;
