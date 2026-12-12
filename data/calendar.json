@@ -7,7 +7,9 @@
       "startTime": "",
       "endTime": "",
       "notes": "and bens bday",
-      "addedBy": "u6"
+      "addedBy": "u6",
+      "repeat": "",
+      "repeatUntil": ""
     },
     {
       "id": "21c396db-adbd-4388-9347-01ca0b45f6c5",
@@ -16,7 +18,9 @@
       "startTime": "",
       "endTime": "",
       "notes": "",
-      "addedBy": "u6"
+      "addedBy": "u6",
+      "repeat": "",
+      "repeatUntil": ""
     },
     {
       "id": "edca7fb9-66e6-445b-b5c0-c44d81384584",
@@ -25,7 +29,20 @@
       "startTime": "",
       "endTime": "",
       "notes": "",
-      "addedBy": "u6"
+      "addedBy": "u6",
+      "repeat": "",
+      "repeatUntil": ""
+    },
+    {
+      "id": "7819fd8a-0fde-491b-b468-2a04c618a453",
+      "title": "Lukes Birthdayyy",
+      "date": "2027-07-21",
+      "startTime": "",
+      "endTime": "",
+      "notes": "",
+      "addedBy": "u1",
+      "repeat": "",
+      "repeatUntil": ""
     }
   ]
 }
