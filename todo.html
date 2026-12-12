@@ -1,159 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>To-Do List | The Midely Unbalanced Group</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-do list · The Midely Unbalanced Group</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="bg-shapes" aria-hidden="true">
-    <span class="shape s1"></span>
-    <span class="shape s2"></span>
-    <span class="shape s3"></span>
-  </div>
+  <div class="top-bar"><a class="back-link" href="index.html">← Back</a></div>
 
-  <header class="site-header">
-    <a class="brand" href="index.html">
-      <span class="brand-mark">⚖️</span>
-      <span class="brand-name">The Midely Unbalanced Group</span>
-    </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav">
-      <span></span><span></span><span></span>
-    </button>
-    <nav class="site-nav" id="siteNav">
-      <a class="nav-link" href="index.html">Home</a>
-      <a class="nav-link" href="bucket.html">Bucket List</a>
-      <a class="nav-link active" href="todo.html">To-Do List</a>
-      <button class="nav-link theme-btn" id="themeBtn" type="button" aria-haspopup="dialog">
-        <span class="swatch-dot" id="swatchDot"></span> Theme
-      </button>
-    </nav>
+  <header class="hero">
+    <p class="eyebrow">To-do list</p>
+    <h1>✅ Things we need to do</h1>
+    <p>The practical stuff, all in one shared place.</p>
   </header>
 
-  <main class="page">
-    <section class="page-hero">
-      <p class="eyebrow">the actual plan</p>
-      <h1 class="page-title"><span class="title-icon">✅</span> Group To-Do List</h1>
-      <p class="hero-lead">The stuff we need to get done. Small wins count (and they keep us balanced-ish).</p>
+  <main class="shell">
+    <section class="panel">
+      <h2>Progress</h2>
+      <p class="count" id="todoCount">0 of 0 done</p>
+      <div class="progress"><i id="todoProgress" style="width:0%"></i></div>
     </section>
 
-    <section class="list-panel">
-      <div class="panel-top">
+    <section class="panel">
+      <h2>Add a task</h2>
+      <div class="add-row">
+        <label class="sr-only" for="todoInput">To-do item</label>
+        <input class="input" id="todoInput" type="text" placeholder="e.g. Pick the next hangout date" maxlength="200" autocomplete="off">
+        <button class="btn btn-primary" id="todoAddBtn" type="button">Add task</button>
+      </div>
+      <p class="status" id="pageStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
         <div>
-          <h2 class="panel-title">Things to do</h2>
-          <p class="panel-sub" id="todoProgress">0 of 0 done</p>
-        </div>
-        <div class="progress-wrap" aria-hidden="true">
-          <div class="progress-bar"><div class="progress-fill" id="todoProgressBar" style="width:0%"></div></div>
+          <h2>Our list</h2>
+          <p class="muted small">Shared across devices when GitHub sync is set up.</p>
         </div>
       </div>
-
-      <form class="add-form" id="todoForm">
-        <label class="sr-only" for="todoInput">Add a to-do item</label>
-        <input type="text" id="todoInput" class="input input-large" placeholder="Add a task for the group..." maxlength="160" autocomplete="off" />
-        <button type="submit" class="btn btn-primary">Add task</button>
-      </form>
-
-      <div class="filter-row">
-        <div class="filters" id="todoFilters">
-          <button class="filter-btn active" data-filter="all" type="button">All</button>
-          <button class="filter-btn" data-filter="active" type="button">To do</button>
-          <button class="filter-btn" data-filter="done" type="button">Done</button>
-        </div>
-        <p class="save-hint" id="saveHint">Saved locally</p>
-      </div>
-
-      <ul class="item-list" id="todoList" aria-label="To-do list items">
-        <!-- items rendered by JS -->
-      </ul>
-
-      <div class="empty-state" id="todoEmpty" hidden>
-        <div class="empty-icon">📝</div>
-        <p class="empty-title">All clear (for now)</p>
-        <p class="empty-text">Add a task and keep the group on track.</p>
-      </div>
+      <div class="item-list" id="todoList"></div>
+      <div class="empty" id="todoEmpty" hidden>No tasks right now. Add one above.</div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p><span class="footer-brand">The Midely Unbalanced Group</span> &middot; made with a healthy amount of chaos</p>
-    <p class="footer-note">Tip: connect GitHub in Theme settings to sync this list across devices.</p>
-  </footer>
-
-  <!-- Theme / Settings Modal -->
-  <div class="modal" id="themeModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="themeModalTitle">
-    <div class="modal-backdrop" id="modalBackdrop"></div>
-    <div class="modal-panel">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow">personalise</p>
-          <h2 class="modal-title" id="themeModalTitle">Theme &amp; Sync</h2>
-        </div>
-        <button class="icon-btn" id="modalClose" aria-label="Close" type="button">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-block">
-          <label class="setting-label" for="colorPicker">Group colour</label>
-          <p class="setting-hint">Pick a colour for the vibe. This sets the accent across the whole site.</p>
-          <div class="color-row">
-            <input type="color" id="colorPicker" class="color-picker" value="#7c6cff" />
-            <div class="color-presets" id="colorPresets">
-              <button class="preset" data-color="#7c6cff" style="background:#7c6cff" aria-label="Purple"></button>
-              <button class="preset" data-color="#ff6b8a" style="background:#ff6b8a" aria-label="Pink"></button>
-              <button class="preset" data-color="#4ecdc4" style="background:#4ecdc4" aria-label="Teal"></button>
-              <button class="preset" data-color="#ffb347" style="background:#ffb347" aria-label="Orange"></button>
-              <button class="preset" data-color="#5dade2" style="background:#5dade2" aria-label="Blue"></button>
-              <button class="preset" data-color="#7ed957" style="background:#7ed957" aria-label="Green"></button>
-            </div>
-          </div>
-          <div class="color-preview">
-            <span class="preview-chip">Preview</span>
-            <button class="btn btn-primary btn-small preview-btn" type="button" tabindex="-1">A button</button>
-            <span class="preview-link">A link</span>
-          </div>
-        </div>
-        <hr class="divider" />
-        <div class="setting-block">
-          <p class="setting-label">Save to GitHub <span class="badge">syncs across devices</span></p>
-          <p class="setting-hint">
-            To save your lists and theme to the repo (so everyone sees them on any device), connect a GitHub
-            Personal Access Token with <strong>repo</strong> / <strong>contents</strong> access. The token is stored
-            only in this browser.
-          </p>
-          <div class="field-grid">
-            <label class="field">
-              <span>Repository owner</span>
-              <input type="text" id="ghOwner" class="input" placeholder="e.g. DinoLL288" />
-            </label>
-            <label class="field">
-              <span>Repository name</span>
-              <input type="text" id="ghRepo" class="input" placeholder="e.g. The-Midely-Unbalanced-group" />
-            </label>
-            <label class="field">
-              <span>Branch</span>
-              <input type="text" id="ghBranch" class="input" placeholder="main" />
-            </label>
-            <label class="field field-full">
-              <span>Personal access token</span>
-              <input type="password" id="ghToken" class="input" placeholder="ghp_..." autocomplete="off" />
-            </label>
-          </div>
-          <div class="setting-actions">
-            <button class="btn btn-primary btn-small" id="saveSettingsBtn" type="button">Save settings</button>
-            <button class="btn btn-ghost btn-small" id="syncNowBtn" type="button">Sync now</button>
-            <span class="sync-status" id="syncStatus" aria-live="polite"></span>
-          </div>
-          <p class="setting-hint small-note">No token? Your changes still save locally in this browser.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <footer class="footer">The Midely Unbalanced Group</footer>
   <script src="app.js"></script>
 </body>
 </html>
