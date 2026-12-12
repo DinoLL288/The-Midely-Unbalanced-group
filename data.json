@@ -1,0 +1,13 @@
+{
+  "theme": "#7c6cff",
+  "bucketList": [
+    { "id": "b1", "text": "Plan an epic group trip", "done": false },
+    { "id": "b2", "text": "Try a ridiculously spicy food challenge", "done": false },
+    { "id": "b3", "text": "Make a group time capsule", "done": false }
+  ],
+  "todos": [
+    { "id": "t1", "text": "Pick the next hangout date", "done": false },
+    { "id": "t2", "text": "Add more ideas to the bucket list", "done": false }
+  ],
+  "updatedAt": null
+}
