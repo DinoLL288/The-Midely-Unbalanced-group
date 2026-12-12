@@ -1,7 +1,14 @@
 {
   "items": [
-    { "id": "b1", "text": "Plan an epic group trip", "done": false },
-    { "id": "b2", "text": "Try a ridiculously spicy food challenge", "done": false },
-    { "id": "b3", "text": "Make a group time capsule", "done": false }
+    {
+      "id": "b2",
+      "text": "Try a ridiculously spicy food challenge",
+      "done": false
+    },
+    {
+      "id": "b3",
+      "text": "Make a group time capsule",
+      "done": false
+    }
   ]
 }
