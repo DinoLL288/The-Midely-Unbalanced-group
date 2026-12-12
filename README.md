@@ -46,7 +46,7 @@ lists on every device.
 
    | Variable | Value |
    | --- | --- |
-   | `GITHUB_REPO` | `DinoLL288/The-Midely-Unbalanced-group` |
+   | `GITHUB_REPO` | `DinoLL288/The-Mildly-Unbalanced-group` |
    | `GITHUB_TOKEN` | A GitHub token with **Contents: read and write** access to this repo |
    | `GITHUB_BRANCH` | `main` |
 
@@ -64,7 +64,7 @@ Events, dated to-dos and unavailability are also published as a private
 iCalendar feed that Google Calendar / Apple Calendar can subscribe to:
 
 ```
-https://the-midely-unbalanced-group.pages.dev/api/calendar-feed.ics?token=<FEED_TOKEN>
+https://the-mildly-unbalanced-group.pages.dev/api/calendar-feed.ics?token=<FEED_TOKEN>
 ```
 
 `FEED_TOKEN` is another Cloudflare environment variable (a long random
@@ -85,7 +85,7 @@ three variables above in a `.dev.vars` file in the repo root (it is
 gitignored — never commit a token):
 
 ```
-GITHUB_REPO=DinoLL288/The-Midely-Unbalanced-group
+GITHUB_REPO=DinoLL288/The-Mildly-Unbalanced-group
 GITHUB_TOKEN=your-token-here
 GITHUB_BRANCH=main
 ```
