@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendar · The Midely Unbalanced Group</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top-bar"><a class="back-link" href="index.html">← Back</a></div>
+
+  <header class="hero">
+    <p class="eyebrow">Calendar</p>
+    <h1>📅 Our plans</h1>
+    <p>A shared calendar for the group.</p>
+  </header>
+
+  <main class="shell">
+    <section class="panel">
+      <div class="cal-toolbar">
+        <div class="cal-nav">
+          <button class="btn btn-secondary btn-small" id="prevMonth" type="button">← Prev</button>
+          <button class="btn btn-secondary btn-small" id="todayBtn" type="button">Today</button>
+        </div>
+        <h2 class="cal-month" id="monthLabel">Month</h2>
+        <div class="cal-nav">
+          <button class="btn btn-secondary btn-small" id="nextMonth" type="button">Next →</button>
+        </div>
+      </div>
+
+      <div class="cal-grid" id="calWeekdays"></div>
+      <div class="cal-grid" id="calGrid" aria-label="Calendar"></div>
+      <p class="status" id="pageStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Upcoming</h2>
+          <p class="muted small">The next shared events.</p>
+        </div>
+        <button class="btn btn-primary" id="addEventBtn" type="button">Add event</button>
+      </div>
+      <div class="agenda" id="agendaList"></div>
+      <div class="empty" id="agendaEmpty" hidden>No upcoming events yet.</div>
+    </section>
+  </main>
+
+  <footer class="footer">The Midely Unbalanced Group</footer>
+
+  <!-- Event modal -->
+  <div class="modal" id="eventModal" aria-hidden="true">
+    <div class="modal-backdrop" id="eventModalBackdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+      <h3 id="eventModalTitle">Add event</h3>
+      <p class="modal-sub" id="eventModalSub">Add a shared event.</p>
+
+      <div class="field">
+        <label for="eventTitle">Title</label>
+        <input class="input" id="eventTitle" type="text" placeholder="Event name" maxlength="120">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="eventDate">Date</label>
+          <input class="input" id="eventDate" type="date">
+        </div>
+        <div class="field">
+          <label for="eventTime">Time (optional)</label>
+          <input class="input" id="eventTime" type="time">
+        </div>
+      </div>
+      <div class="field">
+        <label for="eventNotes">Notes (optional)</label>
+        <input class="input" id="eventNotes" type="text" placeholder="Extra details" maxlength="200">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="deleteEventBtn" type="button" style="display:none;">Delete</button>
+        <button class="btn btn-secondary" id="cancelEventBtn" type="button">Cancel</button>
+        <button class="btn btn-primary" id="saveEventBtn" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
