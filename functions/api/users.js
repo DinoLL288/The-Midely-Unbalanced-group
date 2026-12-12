@@ -38,7 +38,10 @@ const DEFAULT_USERS = [
   { id: 'u6', name: 'Isabella', avatar: '🦋', color: '#9b7ede', theme: 'default' },
   { id: 'u3', name: 'Alex', avatar: '🎮', color: '#5cb87a', theme: 'default' },
   { id: 'u4', name: 'Leo', avatar: '🦁', color: '#f2994a', theme: 'default' },
-  { id: 'u5', name: 'William', avatar: '🚀', color: '#3fb8af', theme: 'default' }
+  { id: 'u5', name: 'William', avatar: '🚀', color: '#3fb8af', theme: 'default' },
+  { id: 'u7', name: 'Landon', avatar: '🌊', color: '#4aa8e0', theme: 'default' },
+  { id: 'u8', name: 'Oliver', avatar: '🎲', color: '#5cb87a', theme: 'default' },
+  { id: 'u9', name: 'Austin', avatar: '🔥', color: '#f2994a', theme: 'default' }
 ];
 
 function normalizeUser(value) {

@@ -47,6 +47,30 @@
       "color": "#3fb8af",
       "avatarImage": "",
       "theme": "default"
+    },
+    {
+      "id": "u7",
+      "name": "Landon",
+      "avatar": "🌊",
+      "color": "#4aa8e0",
+      "avatarImage": "",
+      "theme": "default"
+    },
+    {
+      "id": "u8",
+      "name": "Oliver",
+      "avatar": "🎲",
+      "color": "#5cb87a",
+      "avatarImage": "",
+      "theme": "default"
+    },
+    {
+      "id": "u9",
+      "name": "Austin",
+      "avatar": "🔥",
+      "color": "#f2994a",
+      "avatarImage": "",
+      "theme": "default"
     }
   ]
 }
