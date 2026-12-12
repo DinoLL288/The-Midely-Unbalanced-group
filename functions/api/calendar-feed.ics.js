@@ -74,7 +74,7 @@ function nextDay(date) {
   return dt.toISOString().slice(0, 10).replace(/-/g, '');
 }
 
-function vevent(lines, { uid, stamp, title, date, startTime, endTime, description }) {
+function vevent(lines, { uid, stamp, title, date, startTime, endTime, description, repeat, repeatUntil }) {
   lines.push('BEGIN:VEVENT', `UID:${uid}@the-midely-unbalanced-group`, `DTSTAMP:${stamp}`);
   if (startTime) {
     lines.push(`DTSTART:${toUtcIcs(date, startTime)}`);
@@ -82,6 +82,12 @@ function vevent(lines, { uid, stamp, title, date, startTime, endTime, descriptio
   } else {
     lines.push(`DTSTART;VALUE=DATE:${date.replace(/-/g, '')}`);
     lines.push(`DTEND;VALUE=DATE:${nextDay(date)}`);
+  }
+  const RRULES = { weekly: 'FREQ=WEEKLY', fortnightly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY' };
+  if (RRULES[repeat]) {
+    let rule = RRULES[repeat];
+    if (isValidDate(repeatUntil)) rule += `;UNTIL=${startTime ? toUtcIcs(repeatUntil, '23:59') : repeatUntil.replace(/-/g, '')}`;
+    lines.push(`RRULE:${rule}`);
   }
   lines.push(`SUMMARY:${escapeIcs(title)}`);
   if (description) lines.push(`DESCRIPTION:${escapeIcs(description)}`);
@@ -127,6 +133,8 @@ export async function onRequestGet(context) {
       uid: `event-${ev.id || ev.date + '-' + ev.title}`,
       stamp,
       title: ev.title,
+      repeat: ev.repeat,
+      repeatUntil: ev.repeatUntil,
       date: ev.date,
       startTime: normalizeTime(ev.startTime || ev.time),
       endTime: normalizeTime(ev.endTime),

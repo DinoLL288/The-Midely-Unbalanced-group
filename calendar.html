@@ -97,6 +97,21 @@
           <input class="input" id="eventEndTime" type="time">
         </div>
       </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="eventRepeat">Repeat</label>
+          <select class="input" id="eventRepeat">
+            <option value="">Doesn't repeat</option>
+            <option value="weekly">Every week</option>
+            <option value="fortnightly">Every 2 weeks</option>
+            <option value="monthly">Every month</option>
+          </select>
+        </div>
+        <div class="field" id="eventRepeatUntilField" hidden>
+          <label for="eventRepeatUntil">Repeat until (optional)</label>
+          <input class="input" id="eventRepeatUntil" type="date">
+        </div>
+      </div>
       <div class="field">
         <label for="eventNotes">Notes (optional)</label>
         <input class="input" id="eventNotes" type="text" placeholder="Extra details" maxlength="200">

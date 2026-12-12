@@ -50,6 +50,14 @@ function cleanText(value, max) {
 }
 
 const STORE_PATH = 'data/calendar.json';
+const REPEATS = ['weekly', 'fortnightly', 'monthly'];
+
+function cleanRepeat(body, date) {
+  const repeat = REPEATS.includes(body.repeat) ? body.repeat : '';
+  let repeatUntil = repeat && isValidDate(body.repeatUntil) ? body.repeatUntil : '';
+  if (repeatUntil && repeatUntil < date) repeatUntil = '';
+  return { repeat, repeatUntil };
+}
 
 function normalizeEvent(ev) {
   if (!ev || typeof ev !== 'object') return null;
@@ -63,7 +71,8 @@ function normalizeEvent(ev) {
     startTime: normalizeTime(ev.startTime || ev.time),
     endTime: normalizeTime(ev.endTime),
     notes: cleanText(ev.notes, 200),
-    addedBy: cleanText(ev.addedBy, 40)
+    addedBy: cleanText(ev.addedBy, 40),
+    ...cleanRepeat(ev, date)
   };
 }
 
@@ -124,7 +133,7 @@ export async function onRequestPost(context) {
       const startTime = normalizeTime(body.startTime || body.time);
       const endTime = normalizeTime(body.endTime);
       if (startTime && endTime && endTime <= startTime) return jsonResponse({ error: 'End time must be after start time' }, 400);
-      const event = { id: newId(), title, date, startTime, endTime, notes: cleanText(body.notes, 200), addedBy: cleanText(body.addedBy, 40) };
+      const event = { id: newId(), title, date, startTime, endTime, notes: cleanText(body.notes, 200), addedBy: cleanText(body.addedBy, 40), ...cleanRepeat(body, date) };
       store.events.push(event);
       await saveStore(store, `Add calendar event: ${title} (${date})`);
       return jsonResponse({ ok: true, events: store.events, event });
@@ -145,6 +154,7 @@ export async function onRequestPost(context) {
       ev.startTime = startTime;
       ev.endTime = endTime;
       ev.notes = cleanText(body.notes, 200);
+      Object.assign(ev, cleanRepeat(body, date));
       await saveStore(store, `Update calendar event: ${title} (${date})`);
       return jsonResponse({ ok: true, events: store.events, event: ev });
     }

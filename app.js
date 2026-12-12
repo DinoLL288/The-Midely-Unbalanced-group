@@ -545,6 +545,35 @@
     return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
 
+  const REPEAT_LABELS = { weekly: 'every week', fortnightly: 'every 2 weeks', monthly: 'every month' };
+  function expandEvents(events, fromISO, toISO) {
+    const out = [];
+    for (const ev of events) {
+      if (!ev.repeat) {
+        if (ev.date >= fromISO && ev.date <= toISO) out.push(ev);
+        continue;
+      }
+      const until = ev.repeatUntil && ev.repeatUntil < toISO ? ev.repeatUntil : toISO;
+      let [y, m, d] = ev.date.split('-').map(Number);
+      for (let i = 0; i < 400; i++) {
+        const iso = dateISO(y, m - 1, d);
+        if (iso > until) break;
+        if (iso >= fromISO) out.push({ ...ev, date: iso, seriesDate: ev.date });
+        if (ev.repeat === 'monthly') {
+          m += 1;
+          if (m > 12) { m = 1; y += 1; }
+          const dim = new Date(y, m, 0).getDate();
+          d = Math.min(Number(ev.date.split('-')[2]), dim);
+        } else {
+          const step = ev.repeat === 'fortnightly' ? 14 : 7;
+          const dt = new Date(Date.UTC(y, m - 1, d + step));
+          y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+        }
+      }
+    }
+    return out;
+  }
+
   function renderCalendar() {
     const grid = $('calGrid');
     const monthLabel = $('monthLabel');
@@ -566,8 +595,11 @@
     const prevMonthDays = new Date(year, month, 0).getDate();
     const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7;
 
+    const gridStart = dateISO(new Date(year, month, 1 - startDay).getFullYear(), new Date(year, month, 1 - startDay).getMonth(), new Date(year, month, 1 - startDay).getDate());
+    const gridEndDate = new Date(year, month, 1 - startDay + totalCells - 1);
+    const gridEnd = dateISO(gridEndDate.getFullYear(), gridEndDate.getMonth(), gridEndDate.getDate());
     const byDate = {};
-    for (const ev of calEvents) (byDate[ev.date] = byDate[ev.date] || []).push(ev);
+    for (const ev of expandEvents(calEvents, gridStart, gridEnd)) (byDate[ev.date] = byDate[ev.date] || []).push(ev);
     const unavailByDate = {};
     for (const entry of unavailEntries) (unavailByDate[entry.date] = unavailByDate[entry.date] || []).push(entry);
     const todosByDate = {};
@@ -597,7 +629,7 @@
           ${isToday ? '<span class="cal-today-tag">Today</span>' : ''}
         </div>
         ${shown.map(ev => `<div class="cal-event" data-event-id="${esc(ev.id)}">
-          <span class="cal-event-title">${esc(ev.title)}</span>
+          <span class="cal-event-title">${ev.repeat ? '🔁 ' : ''}${esc(ev.title)}</span>
           ${evTimeLabel(ev) ? `<span class="cal-event-time">${esc(evTimeLabel(ev))}</span>` : ''}
         </div>`).join('')}
         ${more > 0 ? `<div class="cal-event-more">+${more} more</div>` : ''}
@@ -615,7 +647,10 @@
     const todoAsEvents = calTodos
       .filter(todo => todo.date && !todo.done)
       .map(todo => ({ id: 'todo-' + todo.id, title: '✅ ' + todo.text, date: todo.date, startTime: todo.startTime, endTime: todo.endTime, notes: 'To-do', addedBy: todo.addedBy, isTodo: true }));
-    const upcoming = [...calEvents, ...todoAsEvents]
+    const horizonDate = new Date(today + 'T00:00:00');
+    horizonDate.setDate(horizonDate.getDate() + 120);
+    const horizon = dateISO(horizonDate.getFullYear(), horizonDate.getMonth(), horizonDate.getDate());
+    const upcoming = [...expandEvents(calEvents, today, horizon), ...todoAsEvents]
       .filter(ev => ev.date >= today)
       .sort((a, b) => a.date.localeCompare(b.date) || (evStart(a) || '99:99').localeCompare(evStart(b) || '99:99') || a.title.localeCompare(b.title))
       .slice(0, 20);
@@ -627,7 +662,7 @@
       const d = new Date(ev.date + 'T00:00:00');
       const mon = d.toLocaleDateString(undefined, { month: 'short' });
       const day = d.getDate();
-      const meta = [formatDate(ev.date), evTimeLabel(ev), ev.notes, ev.addedBy ? 'added by ' + userName(ev.addedBy) : ''].filter(Boolean).join(' · ');
+      const meta = [formatDate(ev.date), evTimeLabel(ev), ev.repeat ? '🔁 ' + REPEAT_LABELS[ev.repeat] : '', ev.notes, ev.addedBy ? 'added by ' + userName(ev.addedBy) : ''].filter(Boolean).join(' · ');
       return `<div class="agenda-item">
         <div class="agenda-date"><span class="mon">${esc(mon)}</span><span class="day">${day}</span></div>
         <div class="agenda-body">
@@ -658,6 +693,12 @@
     $('eventStartTime').value = ev ? evStart(ev) : '';
     $('eventEndTime').value = ev ? (ev.endTime || '') : '';
     $('eventNotes').value = ev ? (ev.notes || '') : '';
+    if ($('eventRepeat')) {
+      $('eventRepeat').value = ev && ev.repeat ? ev.repeat : '';
+      $('eventRepeatUntil').value = ev ? (ev.repeatUntil || '') : '';
+      $('eventRepeatUntilField').hidden = !$('eventRepeat').value;
+      $('eventRepeat').onchange = () => { $('eventRepeatUntilField').hidden = !$('eventRepeat').value; };
+    }
     $('deleteEventBtn').style.display = ev ? 'inline-flex' : 'none';
 
     modal.classList.add('open');
@@ -679,6 +720,9 @@
     const startTime = ($('eventStartTime')?.value || '').trim();
     const endTime = ($('eventEndTime')?.value || '').trim();
     const notes = ($('eventNotes')?.value || '').trim();
+    const repeat = $('eventRepeat')?.value || '';
+    const repeatUntil = repeat ? ($('eventRepeatUntil')?.value || '') : '';
+    if (repeatUntil && repeatUntil < date) { setStatus('Repeat-until date must be after the event date.', 'err'); return; }
     if (!title) { $('eventTitle')?.focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $('eventDate')?.focus(); return; }
     if (startTime && endTime && endTime <= startTime) { setStatus('End time must be after start time.', 'err'); $('eventEndTime')?.focus(); return; }
@@ -688,7 +732,7 @@
     setStatus('Saving…');
     try {
       const action = editingEventId ? 'update' : 'add';
-      const payload = { action, title, date, startTime, endTime, notes, addedBy: currentUserId() };
+      const payload = { action, title, date, startTime, endTime, notes, repeat, repeatUntil, addedBy: currentUserId() };
       if (editingEventId) payload.id = editingEventId;
       const json = await api('/api/calendar', { method: 'POST', body: JSON.stringify(payload) });
       calEvents = Array.isArray(json.events) ? json.events : calEvents;
@@ -704,6 +748,11 @@
 
   async function deleteEventFromModal() {
     if (!editingEventId) return;
+    const ev = calEvents.find(e => e.id === editingEventId);
+    if (ev && ev.repeat) {
+      const ok = await window.siteDialog.confirm('This event repeats ' + REPEAT_LABELS[ev.repeat] + '. Deleting removes the whole series, every occurrence.', { title: 'Delete repeating event?', okLabel: 'Delete series', danger: true });
+      if (!ok) return;
+    }
     const btn = $('deleteEventBtn');
     btn.disabled = true;
     setStatus('Deleting…');
