@@ -24,6 +24,13 @@ Functions:
 - `data/calendar.json` ← `functions/api/calendar.js` (`/api/calendar`)
 - `data/users.json` ← `functions/api/users.js` (`/api/users`) — the 6 accounts
 - `data/unavailability.json` ← `functions/api/unavailability.js` (`/api/unavailability`) — each person's unavailable days
+- `data/stickers.json` ← `functions/api/stickers.js` (`/api/stickers`) — sticker placements and imported stickers
+
+Profile pictures can be uploaded photos (🎨 on the login page) — they are
+resized in the browser and saved to `avatars/` in this repo. The 🎨
+button bottom-left on every page opens the sticker palette: tap a sticker
+to drop it on the page, drag to move, drag to the bin to remove, and
+"Add your own" imports an image sticker (saved to `stickers/`).
 
 When someone adds, ticks, edits or removes something, the function commits
 the updated JSON straight back to this repo through the GitHub contents
@@ -96,6 +103,9 @@ todo.html           to-do list page
 style.css           all the styling
 app.js              all the page logic (one file, runs on every page)
 dialog.js           the custom popup (same as the Charlotte- site)
+stickers.js         stickers everywhere (same as the Charlotte- site)
+avatars/            uploaded profile pictures
+stickers/           imported sticker images
 favicon.svg         site icon
 data/               the shared data, as JSON
 functions/api/      Cloudflare Pages Functions that read/write the data

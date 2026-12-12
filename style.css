@@ -789,3 +789,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible
   font-size: 0.95rem; padding: 6px; border-radius: 8px;
 }
 .user-pfp-btn:hover { background: rgba(255, 255, 255, 0.8); }
+.user-avatar-img { object-fit: cover; background: none; }
+.chip-pfp { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.pfp-preview-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pfp-upload-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }

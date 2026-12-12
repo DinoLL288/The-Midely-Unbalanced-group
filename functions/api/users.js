@@ -49,7 +49,8 @@ function normalizeUser(value) {
     id,
     name,
     avatar: AVATARS.includes(value.avatar) ? value.avatar : '⭐',
-    color: COLORS.includes(value.color) ? value.color : COLORS[0]
+    color: COLORS.includes(value.color) ? value.color : COLORS[0],
+    avatarImage: typeof value.avatarImage === 'string' && /^avatars\/u\d+\.jpg(\?v=\d+)?$/.test(value.avatarImage) ? value.avatarImage : ''
   };
 }
 
@@ -120,6 +121,41 @@ export async function onRequestPost(context) {
       user.avatar = body.avatar;
       user.color = body.color;
       await saveStore(store, `Change ${user.name}'s profile picture`);
+      return jsonResponse({ ok: true, users: store.users });
+    }
+
+    if (action === 'avatar-image') {
+      const user = store.users.find(v => v && v.id === body.id);
+      if (!user) return jsonResponse({ error: 'Account not found' }, 404);
+      const image = String(body.image || '');
+      if (!/^[A-Za-z0-9+/=]+$/.test(image) || image.length > 700000) {
+        return jsonResponse({ error: 'Image too big — try a smaller one' }, 400);
+      }
+      const path = `avatars/${user.id}.jpg`;
+      const url = `https://api.github.com/repos/${store.repo}/contents/${path}`;
+      const existing = await fetch(`${url}?ref=${encodeURIComponent(store.branch)}`, { headers: githubHeaders(store.token) });
+      const putBody = { message: `Update ${user.name}'s profile picture`, content: image, branch: store.branch };
+      if (existing.ok) {
+        const existingJson = await existing.json().catch(() => ({}));
+        if (existingJson.sha) putBody.sha = existingJson.sha;
+      }
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { ...githubHeaders(store.token), 'content-type': 'application/json' },
+        body: JSON.stringify(putBody)
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.message || 'GitHub API error');
+      user.avatarImage = `${path}?v=${Date.now()}`;
+      await saveStore(store, `Set ${user.name}'s profile picture`);
+      return jsonResponse({ ok: true, users: store.users });
+    }
+
+    if (action === 'avatar-image-remove') {
+      const user = store.users.find(v => v && v.id === body.id);
+      if (!user) return jsonResponse({ error: 'Account not found' }, 404);
+      user.avatarImage = '';
+      await saveStore(store, `Remove ${user.name}'s profile picture`);
       return jsonResponse({ ok: true, users: store.users });
     }
 

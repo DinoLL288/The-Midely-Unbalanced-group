@@ -59,6 +59,10 @@
 
   const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸','⭐','🍓','🍕','🎮','🎧','⚽','🚀','🌈','🔥','💎','🎸','🐱','🐶','🦁','🐨'];
   const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
+  const userAvatarImage = (id) => {
+    const u = users.find(v => v.id === id);
+    return u && u.avatarImage ? u.avatarImage : '';
+  };
   const userAvatar = (id) => {
     const u = users.find(v => v.id === id);
     if (u && u.avatar) return u.avatar;
@@ -70,7 +74,11 @@
     const chip = $('userChip');
     if (!chip) return;
     const id = currentUserId();
-    chip.textContent = id ? userAvatar(id) + ' ' + userName(id) : '👤 Sign in';
+    if (!id) { chip.textContent = '👤 Sign in'; return; }
+    const img = userAvatarImage(id);
+    chip.innerHTML = (img
+      ? `<img class="chip-pfp" src="${esc(img)}" alt="">`
+      : esc(userAvatar(id))) + ' ' + esc(userName(id));
   }
 
   // Profile picture picker, in the same custom popup as the Charlotte- site.
@@ -88,6 +96,12 @@
           <span class="user-avatar" id="pfpPreview"></span>
           <span class="user-name">${esc(user.name)}</span>
         </div>
+        <div class="pfp-upload-row">
+          <button class="site-dialog-button is-primary" type="button" id="pfpUploadBtn">📷 Upload a photo</button>
+          ${user.avatarImage ? '<button class="site-dialog-button" type="button" id="pfpRemovePhoto">Remove photo</button>' : ''}
+          <input type="file" id="pfpFile" accept="image/*" hidden>
+        </div>
+        <p class="site-dialog-message">…or pick an emoji and colour:</p>
         <div class="pfp-grid">
           ${AVATARS.map(a => `<button class="pfp-option" type="button" data-avatar="${a}" aria-label="Choose ${a}">${a}</button>`).join('')}
         </div>
@@ -103,14 +117,48 @@
 
     const preview = dialog.querySelector('#pfpPreview');
     const paint = () => {
-      preview.textContent = pickedAvatar;
-      preview.style.background = pickedColor;
+      if (user.avatarImage) {
+        preview.innerHTML = `<img class="pfp-preview-img" src="${esc(user.avatarImage)}" alt="">`;
+        preview.style.background = 'none';
+      } else {
+        preview.textContent = pickedAvatar;
+        preview.style.background = pickedColor;
+      }
       dialog.querySelectorAll('[data-avatar]').forEach(b => b.classList.toggle('selected', b.dataset.avatar === pickedAvatar));
       dialog.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('selected', b.dataset.color === pickedColor));
     };
     dialog.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', () => { pickedAvatar = b.dataset.avatar; paint(); }));
     dialog.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => { pickedColor = b.dataset.color; paint(); }));
     paint();
+
+    const fileInput = dialog.querySelector('#pfpFile');
+    dialog.querySelector('#pfpUploadBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try {
+        setStatus('Uploading photo…');
+        const base64 = await imageFileToBase64(file, { size: 256, square: true, type: 'image/jpeg' });
+        const json = await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'avatar-image', id: user.id, image: base64 }) });
+        users = Array.isArray(json.users) ? json.users : users;
+        close();
+        renderUserChip();
+        if (onSaved) onSaved();
+        setStatus('');
+      } catch (err) { setStatus(err.message, 'err'); }
+    });
+    const removeBtn = dialog.querySelector('#pfpRemovePhoto');
+    if (removeBtn) removeBtn.addEventListener('click', async () => {
+      try {
+        setStatus('Saving…');
+        const json = await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'avatar-image-remove', id: user.id }) });
+        users = Array.isArray(json.users) ? json.users : users;
+        close();
+        renderUserChip();
+        if (onSaved) onSaved();
+        setStatus('');
+      } catch (err) { setStatus(err.message, 'err'); }
+    });
 
     const close = () => { if (dialog.open) dialog.close(); dialog.remove(); };
     dialog.querySelector('#pfpCancel').addEventListener('click', close);
@@ -147,7 +195,9 @@
       grid.innerHTML = users.map(u => `
         <div class="user-card ${u.id === me ? 'current' : ''}">
           <button class="user-pick" type="button" data-pick="${esc(u.id)}">
-            <span class="user-avatar" style="background:${esc(u.color || '#4aa8e0')}">${esc(u.avatar || '⭐')}</span>
+            ${u.avatarImage
+              ? `<img class="user-avatar user-avatar-img" src="${esc(u.avatarImage)}" alt="${esc(u.name)}'s profile picture">`
+              : `<span class="user-avatar" style="background:${esc(u.color || '#4aa8e0')}">${esc(u.avatar || '⭐')}</span>`}
             <span class="user-name">${esc(u.name)}</span>
             ${u.id === me ? '<span class="user-current-tag">Signed in</span>' : ''}
           </button>
@@ -205,6 +255,40 @@
       else setStatus('Could not load the accounts. Check your connection and refresh.', 'err');
     });
   }
+
+  // Resize an uploaded image in the browser so uploads stay small.
+  // Returns base64 (no data: prefix). Square centre-crops for profile
+  // pictures; stickers keep their shape and transparency (PNG).
+  window.imageFileToBase64 = function (file, { size = 256, square = false, type = 'image/png' } = {}) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (square) {
+            canvas.width = size;
+            canvas.height = size;
+            const side = Math.min(img.naturalWidth, img.naturalHeight);
+            const sx = (img.naturalWidth - side) / 2;
+            const sy = (img.naturalHeight - side) / 2;
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          } else {
+            const scale = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight));
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          }
+          const dataUrl = canvas.toDataURL(type, 0.85);
+          resolve(dataUrl.split(',')[1] || '');
+        } catch (e) { reject(new Error('Could not read that image')); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')); };
+      img.src = url;
+    });
+  };
 
   // ---------------------------
   // Bucket list
