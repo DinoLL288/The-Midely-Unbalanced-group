@@ -1,5 +1,5 @@
 /**
- * The Midely Unbalanced Group
+ * The Mildly Unbalanced Group
  * Shared calendar, bucket list, and to-do list.
  * Data is stored in the GitHub repo via Cloudflare Pages Functions (/api/*).
  */

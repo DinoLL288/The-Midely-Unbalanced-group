@@ -1,4 +1,4 @@
-# The Midely Unbalanced Group
+# The Mildly Unbalanced Group
 
 A little shared website for the group: a calendar, a bucket list, and a
 to-do list that everyone can see and edit from any device.

@@ -118,10 +118,10 @@ export async function onRequestGet(context) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//The Midely Unbalanced Group//Calendar//EN',
+    'PRODID:-//The Mildly Unbalanced Group//Calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:The Midely Unbalanced Group',
+    'X-WR-CALNAME:The Mildly Unbalanced Group',
     'X-WR-TIMEZONE:Australia/Perth',
     'REFRESH-INTERVAL;VALUE=DURATION:PT15M',
     'X-PUBLISHED-TTL:PT15M'
@@ -174,7 +174,7 @@ export async function onRequestGet(context) {
     headers: {
       'content-type': 'text/calendar; charset=utf-8',
       'cache-control': 'private, no-store',
-      'content-disposition': 'inline; filename="midely-unbalanced.ics"',
+      'content-disposition': 'inline; filename="mildly-unbalanced.ics"',
       'x-content-type-options': 'nosniff'
     }
   });
