@@ -33,12 +33,12 @@ const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸',
 const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
 const THEMES = ['default', 'black-blue', 'black-white'];
 const DEFAULT_USERS = [
-  { id: 'u1', name: 'Luke', avatar: '🦊', color: '#4aa8e0' },
-  { id: 'u2', name: 'Charlotte', avatar: '🌸', color: '#f28bb4' },
-  { id: 'u6', name: 'Isabella', avatar: '🦋', color: '#9b7ede' },
-  { id: 'u3', name: 'Alex', avatar: '🎮', color: '#5cb87a' },
-  { id: 'u4', name: 'Leo', avatar: '🦁', color: '#f2994a' },
-  { id: 'u5', name: 'William', avatar: '🚀', color: '#3fb8af' }
+  { id: 'u1', name: 'Luke', avatar: '🦊', color: '#4aa8e0', theme: 'default' },
+  { id: 'u2', name: 'Charlotte', avatar: '🌸', color: '#f28bb4', theme: 'default' },
+  { id: 'u6', name: 'Isabella', avatar: '🦋', color: '#9b7ede', theme: 'default' },
+  { id: 'u3', name: 'Alex', avatar: '🎮', color: '#5cb87a', theme: 'default' },
+  { id: 'u4', name: 'Leo', avatar: '🦁', color: '#f2994a', theme: 'default' },
+  { id: 'u5', name: 'William', avatar: '🚀', color: '#3fb8af', theme: 'default' }
 ];
 
 function normalizeUser(value) {
