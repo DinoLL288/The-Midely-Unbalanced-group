@@ -6,6 +6,7 @@
   <title>Who are you? · The Midely Unbalanced Group</title>
   <meta name="description" content="Pick your account — no password, just tap your name.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('mug-theme')||'default'}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,6 +21,12 @@
       <div class="user-grid" id="userGrid"></div>
       <p class="status" id="pageStatus" role="status" aria-live="polite"></p>
       <p class="muted small">Tap 🎨 to choose a profile picture, ✏️ to rename an account.</p>
+    </section>
+
+    <section class="panel" id="themePanel" hidden>
+      <h2>🌗 Your theme</h2>
+      <p class="muted small" id="themeFor"></p>
+      <div class="theme-row" id="themeRow"></div>
     </section>
   </main>
 

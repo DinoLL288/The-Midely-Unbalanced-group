@@ -179,11 +179,27 @@
     dialog.showModal();
   }
 
+  const THEMES = [
+    { id: 'default', label: 'Light blue' },
+    { id: 'black-blue', label: 'Black & blue' },
+    { id: 'black-white', label: 'Black & white' }
+  ];
+  function applyTheme(theme) {
+    const value = THEMES.some(t => t.id === theme) ? theme : 'default';
+    document.documentElement.dataset.theme = value;
+    try { localStorage.setItem('mug-theme', value); } catch {}
+  }
+  function applyMyTheme() {
+    const me = users.find(v => v.id === currentUserId());
+    if (me) applyTheme(me.theme || 'default');
+  }
+
   async function loadUsers() {
     try {
       const json = await api('/api/users');
       users = Array.isArray(json.users) ? json.users : [];
     } catch { users = []; }
+    applyMyTheme();
     renderUserChip();
   }
 
@@ -213,6 +229,7 @@
             localStorage.setItem(USER_KEY, u.id);
             localStorage.setItem(USER_NAME_KEY, u.name);
             localStorage.setItem('mug-user-avatar', u.avatar || '👤');
+            applyTheme(u.theme || 'default');
           } catch {}
           window.location.href = 'index.html';
         });
@@ -232,7 +249,7 @@
       grid.querySelectorAll('[data-pfp]').forEach(btn => {
         btn.addEventListener('click', () => {
           const u = users.find(v => v.id === btn.dataset.pfp);
-          if (u) openPfpPicker(u, render);
+          if (u) openPfpPicker(u, renderAll);
         });
       });
       grid.querySelectorAll('[data-rename]').forEach(btn => {
@@ -260,10 +277,35 @@
         });
       });
     };
-    if (users.length) { render(); return; }
+    const renderThemePicker = () => {
+      const panel = $('themePanel');
+      const row = $('themeRow');
+      if (!panel || !row) return;
+      const me = users.find(v => v.id === currentUserId());
+      if (!me) { panel.hidden = true; return; }
+      panel.hidden = false;
+      $('themeFor').textContent = 'This theme is just for ' + me.name + "'s account — everyone else keeps their own.";
+      row.innerHTML = THEMES.map(t => `
+        <button class="theme-option ${(me.theme || 'default') === t.id ? 'selected' : ''}" type="button" data-theme="${t.id}">
+          <span class="theme-swatch ${t.id}"></span>${t.label}
+        </button>`).join('');
+      row.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const theme = btn.dataset.theme;
+          applyTheme(theme);
+          me.theme = theme;
+          renderThemePicker();
+          try {
+            await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme }) });
+          } catch (e) { setStatus(e.message, 'err'); }
+        });
+      });
+    };
+    const renderAll = () => { render(); renderThemePicker(); };
+    if (users.length) { renderAll(); return; }
     setStatus('Loading accounts…');
     loadUsers().then(() => {
-      if (users.length) { render(); setStatus(''); }
+      if (users.length) { renderAll(); setStatus(''); }
       else setStatus('Could not load the accounts. Check your connection and refresh.', 'err');
     });
   }

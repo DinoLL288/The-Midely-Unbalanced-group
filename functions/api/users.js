@@ -31,6 +31,7 @@ function cleanName(value) {
 const STORE_PATH = 'data/users.json';
 const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸','⭐','🍓','🍕','🎮','🎧','⚽','🚀','🌈','🔥','💎','🎸','🐱','🐶','🦁','🐨'];
 const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
+const THEMES = ['default', 'black-blue', 'black-white'];
 const DEFAULT_USERS = [
   { id: 'u1', name: 'Luke', avatar: '🦊', color: '#4aa8e0' },
   { id: 'u2', name: 'Charlotte', avatar: '🌸', color: '#f28bb4' },
@@ -50,7 +51,8 @@ function normalizeUser(value) {
     name,
     avatar: AVATARS.includes(value.avatar) ? value.avatar : '⭐',
     color: COLORS.includes(value.color) ? value.color : COLORS[0],
-    avatarImage: typeof value.avatarImage === 'string' && /^avatars\/u\d+\.jpg(\?v=\d+)?$/.test(value.avatarImage) ? value.avatarImage : ''
+    avatarImage: typeof value.avatarImage === 'string' && /^avatars\/u\d+\.jpg(\?v=\d+)?$/.test(value.avatarImage) ? value.avatarImage : '',
+    theme: THEMES.includes(value.theme) ? value.theme : 'default'
   };
 }
 
@@ -156,6 +158,15 @@ export async function onRequestPost(context) {
       if (!user) return jsonResponse({ error: 'Account not found' }, 404);
       user.avatarImage = '';
       await saveStore(store, `Remove ${user.name}'s profile picture`);
+      return jsonResponse({ ok: true, users: store.users });
+    }
+
+    if (action === 'theme') {
+      const user = store.users.find(v => v && v.id === body.id);
+      if (!user) return jsonResponse({ error: 'Account not found' }, 404);
+      if (!THEMES.includes(body.theme)) return jsonResponse({ error: 'Pick a theme from the options' }, 400);
+      user.theme = body.theme;
+      await saveStore(store, `Set ${user.name}'s theme to ${body.theme}`);
       return jsonResponse({ ok: true, users: store.users });
     }
 
