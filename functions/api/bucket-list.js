@@ -39,7 +39,8 @@ function normalizeItem(value) {
   return {
     id: typeof value.id === 'string' && value.id ? value.id : newId(),
     text,
-    done: value.done === true
+    done: value.done === true,
+    addedBy: String(value.addedBy || '').trim().slice(0, 40)
   };
 }
 
@@ -97,7 +98,7 @@ export async function onRequestPost(context) {
     if (action === 'add') {
       const text = cleanText(body.text);
       if (!text) return jsonResponse({ error: 'Text required' }, 400);
-      const item = { id: newId(), text, done: false };
+      const item = { id: newId(), text, done: false, addedBy: String(body.addedBy || '').trim().slice(0, 40) };
       store.items.push(item);
       await saveStore(store, `Add bucket list item: ${text}`);
       return jsonResponse({ ok: true, items: store.items });

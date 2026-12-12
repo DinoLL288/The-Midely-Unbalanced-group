@@ -7,8 +7,9 @@ to-do list that everyone can see and edit from any device.
 
 | Page | What it does |
 | --- | --- |
+| `login.html` | Pick your account — 6 accounts, no password, just tap your name (✏️ renames an account). The site remembers you on that device |
 | `index.html` | Home — links to the three tools, with a live count on each card |
-| `calendar.html` | Shared month calendar. Click a day to add an event, click an event to edit or delete it. Upcoming events are listed underneath |
+| `calendar.html` | Shared month calendar. Click a day to add an event (with start and end times), click an event to edit or delete it. Mark your own unavailable days and see everyone else's on the calendar. Upcoming events are listed underneath |
 | `bucket.html` | Bucket list — things we want to do together, with a progress bar |
 | `todo.html` | To-do list — the practical stuff, with a progress bar |
 
@@ -21,6 +22,8 @@ Functions:
 - `data/bucket-list.json` ← `functions/api/bucket-list.js` (`/api/bucket-list`)
 - `data/todo-list.json` ← `functions/api/todo-list.js` (`/api/todo-list`)
 - `data/calendar.json` ← `functions/api/calendar.js` (`/api/calendar`)
+- `data/users.json` ← `functions/api/users.js` (`/api/users`) — the 6 accounts
+- `data/unavailability.json` ← `functions/api/unavailability.js` (`/api/unavailability`) — each person's unavailable days
 
 When someone adds, ticks, edits or removes something, the function commits
 the updated JSON straight back to this repo through the GitHub contents
@@ -69,8 +72,9 @@ Careful: local saves with `GITHUB_BRANCH=main` write to the real lists.
 ## Project layout
 
 ```
+login.html          pick your account (no password)
 index.html          home page
-calendar.html       calendar page
+calendar.html       calendar page (events with start/end times + unavailability)
 bucket.html         bucket list page
 todo.html           to-do list page
 style.css           all the styling

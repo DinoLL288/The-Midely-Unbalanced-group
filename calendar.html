@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="top-bar"><a class="back-link" href="index.html">← Back</a></div>
+  <div class="top-bar"><a class="back-link" href="index.html">← Back</a><a class="user-chip" id="userChip" href="login.html" title="Switch account"></a></div>
 
   <header class="hero">
     <p class="eyebrow">Calendar</p>
@@ -38,6 +38,22 @@
     <section class="panel">
       <div class="panel-head">
         <div>
+          <h2>🚫 My unavailability</h2>
+          <p class="muted small">Mark days you can't do, so nobody plans over them. Days show on the calendar for everyone.</p>
+        </div>
+      </div>
+      <div class="add-row">
+        <label class="sr-only" for="unavailDate">Unavailable date</label>
+        <input class="input" id="unavailDate" type="date">
+        <button class="btn btn-primary" id="unavailAddBtn" type="button">Mark unavailable</button>
+      </div>
+      <div class="item-list" id="unavailList"></div>
+      <div class="empty" id="unavailEmpty" hidden>You have no unavailable days coming up.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
           <h2>Upcoming</h2>
           <p class="muted small">The next shared events.</p>
         </div>
@@ -61,14 +77,18 @@
         <label for="eventTitle">Title</label>
         <input class="input" id="eventTitle" type="text" placeholder="Event name" maxlength="120">
       </div>
+      <div class="field">
+        <label for="eventDate">Date</label>
+        <input class="input" id="eventDate" type="date">
+      </div>
       <div class="field-row">
         <div class="field">
-          <label for="eventDate">Date</label>
-          <input class="input" id="eventDate" type="date">
+          <label for="eventStartTime">Start time (optional)</label>
+          <input class="input" id="eventStartTime" type="time">
         </div>
         <div class="field">
-          <label for="eventTime">Time (optional)</label>
-          <input class="input" id="eventTime" type="time">
+          <label for="eventEndTime">End time (optional)</label>
+          <input class="input" id="eventEndTime" type="time">
         </div>
       </div>
       <div class="field">

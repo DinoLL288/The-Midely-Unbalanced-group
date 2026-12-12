@@ -60,8 +60,10 @@ function normalizeEvent(ev) {
     id: typeof ev.id === 'string' && ev.id ? ev.id : newId(),
     title,
     date,
-    time: normalizeTime(ev.time),
-    notes: cleanText(ev.notes, 200)
+    startTime: normalizeTime(ev.startTime || ev.time),
+    endTime: normalizeTime(ev.endTime),
+    notes: cleanText(ev.notes, 200),
+    addedBy: cleanText(ev.addedBy, 40)
   };
 }
 
@@ -119,7 +121,10 @@ export async function onRequestPost(context) {
       const date = String(body.date || '').trim();
       if (!title) return jsonResponse({ error: 'Title required' }, 400);
       if (!isValidDate(date)) return jsonResponse({ error: 'Valid date required (YYYY-MM-DD)' }, 400);
-      const event = { id: newId(), title, date, time: normalizeTime(body.time), notes: cleanText(body.notes, 200) };
+      const startTime = normalizeTime(body.startTime || body.time);
+      const endTime = normalizeTime(body.endTime);
+      if (startTime && endTime && endTime <= startTime) return jsonResponse({ error: 'End time must be after start time' }, 400);
+      const event = { id: newId(), title, date, startTime, endTime, notes: cleanText(body.notes, 200), addedBy: cleanText(body.addedBy, 40) };
       store.events.push(event);
       await saveStore(store, `Add calendar event: ${title} (${date})`);
       return jsonResponse({ ok: true, events: store.events, event });
@@ -132,9 +137,13 @@ export async function onRequestPost(context) {
       const date = String(body.date || '').trim();
       if (!title) return jsonResponse({ error: 'Title required' }, 400);
       if (!isValidDate(date)) return jsonResponse({ error: 'Valid date required (YYYY-MM-DD)' }, 400);
+      const startTime = normalizeTime(body.startTime || body.time);
+      const endTime = normalizeTime(body.endTime);
+      if (startTime && endTime && endTime <= startTime) return jsonResponse({ error: 'End time must be after start time' }, 400);
       ev.title = title;
       ev.date = date;
-      ev.time = normalizeTime(body.time);
+      ev.startTime = startTime;
+      ev.endTime = endTime;
       ev.notes = cleanText(body.notes, 200);
       await saveStore(store, `Update calendar event: ${title} (${date})`);
       return jsonResponse({ ok: true, events: store.events, event: ev });

@@ -44,6 +44,88 @@
   }
 
   // ---------------------------
+  // Accounts (pick your name, no password)
+  // ---------------------------
+  const USER_KEY = 'mug-user';
+  const USER_NAME_KEY = 'mug-user-name';
+  let users = [];
+  const currentUserId = () => { try { return localStorage.getItem(USER_KEY) || ''; } catch { return ''; } };
+  const userName = (id) => {
+    const u = users.find(v => v.id === id);
+    if (u) return u.name;
+    if (id && id === currentUserId()) { try { return localStorage.getItem(USER_NAME_KEY) || id; } catch { return id; } }
+    return id || '';
+  };
+
+  function renderUserChip() {
+    const chip = $('userChip');
+    if (!chip) return;
+    const id = currentUserId();
+    chip.textContent = id ? '👤 ' + userName(id) : '👤 Sign in';
+  }
+
+  async function loadUsers() {
+    try {
+      const json = await api('/api/users');
+      users = Array.isArray(json.users) ? json.users : [];
+    } catch { users = []; }
+    renderUserChip();
+  }
+
+  function initLogin() {
+    const grid = $('userGrid');
+    if (!grid) return;
+    const render = () => {
+      const me = currentUserId();
+      grid.innerHTML = users.map(u => `
+        <div class="user-card ${u.id === me ? 'current' : ''}">
+          <button class="user-pick" type="button" data-pick="${esc(u.id)}">
+            <span class="user-avatar">${esc(u.name.trim().charAt(0).toUpperCase() || '?')}</span>
+            <span class="user-name">${esc(u.name)}</span>
+            ${u.id === me ? '<span class="user-current-tag">Signed in</span>' : ''}
+          </button>
+          <button class="user-rename" type="button" data-rename="${esc(u.id)}" aria-label="Rename ${esc(u.name)}">✏️</button>
+        </div>
+      `).join('');
+      grid.querySelectorAll('[data-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const u = users.find(v => v.id === btn.dataset.pick);
+          if (!u) return;
+          try {
+            localStorage.setItem(USER_KEY, u.id);
+            localStorage.setItem(USER_NAME_KEY, u.name);
+          } catch {}
+          window.location.href = 'index.html';
+        });
+      });
+      grid.querySelectorAll('[data-rename]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const u = users.find(v => v.id === btn.dataset.rename);
+          if (!u) return;
+          const name = window.prompt('Name for this account:', u.name);
+          if (name === null) return;
+          const trimmed = name.trim();
+          if (!trimmed || trimmed === u.name) return;
+          try {
+            setStatus('Saving…');
+            const json = await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'rename', id: u.id, name: trimmed }) });
+            users = Array.isArray(json.users) ? json.users : users;
+            if (u.id === currentUserId()) { try { localStorage.setItem(USER_NAME_KEY, trimmed); } catch {} }
+            render();
+            setStatus('');
+          } catch (e) { setStatus(e.message, 'err'); }
+        });
+      });
+    };
+    if (users.length) { render(); return; }
+    setStatus('Loading accounts…');
+    loadUsers().then(() => {
+      if (users.length) { render(); setStatus(''); }
+      else setStatus('Could not load the accounts. Check your connection and refresh.', 'err');
+    });
+  }
+
+  // ---------------------------
   // Bucket list
   // ---------------------------
   function renderBucket(items) {
@@ -67,6 +149,7 @@
         <button class="tick" type="button" data-toggle="${esc(item.id)}" aria-label="${item.done ? 'Mark not done' : 'Mark done'}">${item.done ? '✓' : ''}</button>
         <div class="item-info">
           <span class="item-title">${esc(item.text)}</span>
+          ${item.addedBy ? `<span class="item-meta">added by ${esc(userName(item.addedBy))}</span>` : ''}
         </div>
         <button class="btn btn-danger btn-small" type="button" data-remove="${esc(item.id)}">Remove</button>
       </div>
@@ -108,7 +191,7 @@
       addBtn.disabled = true;
       setStatus('Adding…');
       try {
-        const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'add', text }) });
+        const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'add', text, addedBy: currentUserId() }) });
         input.value = '';
         renderBucket(json.items);
         setStatus('');
@@ -151,6 +234,7 @@
         <button class="tick" type="button" data-toggle="${esc(item.id)}" aria-label="${item.done ? 'Mark not done' : 'Mark done'}">${item.done ? '✓' : ''}</button>
         <div class="item-info">
           <span class="item-title">${esc(item.text)}</span>
+          ${item.addedBy ? `<span class="item-meta">added by ${esc(userName(item.addedBy))}</span>` : ''}
         </div>
         <button class="btn btn-danger btn-small" type="button" data-remove="${esc(item.id)}">Remove</button>
       </div>
@@ -192,7 +276,7 @@
       addBtn.disabled = true;
       setStatus('Adding…');
       try {
-        const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'add', text }) });
+        const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'add', text, addedBy: currentUserId() }) });
         input.value = '';
         renderTodo(json.items);
         setStatus('');
@@ -219,7 +303,15 @@
   let calMonth = new Date();
   calMonth.setDate(1);
   let calEvents = [];
+  let unavailEntries = [];
   let editingEventId = null;
+
+  const evStart = (ev) => ev.startTime || ev.time || '';
+  const evTimeLabel = (ev) => {
+    const start = evStart(ev);
+    if (!start) return '';
+    return ev.endTime ? start + '–' + ev.endTime : start;
+  };
 
   function dateISO(y, m, d) {
     return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
@@ -248,8 +340,10 @@
 
     const byDate = {};
     for (const ev of calEvents) (byDate[ev.date] = byDate[ev.date] || []).push(ev);
+    const unavailByDate = {};
+    for (const entry of unavailEntries) (unavailByDate[entry.date] = unavailByDate[entry.date] || []).push(entry);
     for (const k of Object.keys(byDate)) {
-      byDate[k].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || a.title.localeCompare(b.title));
+      byDate[k].sort((a, b) => (evStart(a) || '99:99').localeCompare(evStart(b) || '99:99') || a.title.localeCompare(b.title));
     }
 
     const today = todayISO();
@@ -261,6 +355,7 @@
       else if (dayNum > daysInMonth) { muted = true; const nm = new Date(year, month + 1, 1); cy = nm.getFullYear(); cm = nm.getMonth(); cd = dayNum - daysInMonth; }
       const iso = dateISO(cy, cm, cd);
       const dayEvents = byDate[iso] || [];
+      const dayUnavail = unavailByDate[iso] || [];
       const isToday = iso === today;
       const shown = dayEvents.slice(0, 2);
       const more = dayEvents.length - shown.length;
@@ -272,9 +367,10 @@
         </div>
         ${shown.map(ev => `<div class="cal-event" data-event-id="${esc(ev.id)}">
           <span class="cal-event-title">${esc(ev.title)}</span>
-          ${ev.time ? `<span class="cal-event-time">${esc(ev.time)}</span>` : ''}
+          ${evTimeLabel(ev) ? `<span class="cal-event-time">${esc(evTimeLabel(ev))}</span>` : ''}
         </div>`).join('')}
         ${more > 0 ? `<div class="cal-event-more">+${more} more</div>` : ''}
+        ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${esc(userName(entry.user))}</div>`).join('')}
       </div>`;
     }
     grid.innerHTML = html;
@@ -286,7 +382,7 @@
     const today = todayISO();
     const upcoming = calEvents
       .filter(ev => ev.date >= today)
-      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.title.localeCompare(b.title))
+      .sort((a, b) => a.date.localeCompare(b.date) || (evStart(a) || '99:99').localeCompare(evStart(b) || '99:99') || a.title.localeCompare(b.title))
       .slice(0, 20);
 
     const empty = $('agendaEmpty');
@@ -296,7 +392,7 @@
       const d = new Date(ev.date + 'T00:00:00');
       const mon = d.toLocaleDateString(undefined, { month: 'short' });
       const day = d.getDate();
-      const meta = [formatDate(ev.date), ev.time, ev.notes].filter(Boolean).join(' · ');
+      const meta = [formatDate(ev.date), evTimeLabel(ev), ev.notes, ev.addedBy ? 'added by ' + userName(ev.addedBy) : ''].filter(Boolean).join(' · ');
       return `<div class="agenda-item">
         <div class="agenda-date"><span class="mon">${esc(mon)}</span><span class="day">${day}</span></div>
         <div class="agenda-body">
@@ -322,7 +418,8 @@
     $('eventModalSub').textContent = ev ? 'Update this shared event.' : 'Add a shared event for the group.';
     $('eventTitle').value = ev ? ev.title : '';
     $('eventDate').value = ev ? ev.date : (date || todayISO());
-    $('eventTime').value = ev ? (ev.time || '') : '';
+    $('eventStartTime').value = ev ? evStart(ev) : '';
+    $('eventEndTime').value = ev ? (ev.endTime || '') : '';
     $('eventNotes').value = ev ? (ev.notes || '') : '';
     $('deleteEventBtn').style.display = ev ? 'inline-flex' : 'none';
 
@@ -342,17 +439,19 @@
   async function saveEventFromModal() {
     const title = ($('eventTitle')?.value || '').trim();
     const date = $('eventDate')?.value || '';
-    const time = ($('eventTime')?.value || '').trim();
+    const startTime = ($('eventStartTime')?.value || '').trim();
+    const endTime = ($('eventEndTime')?.value || '').trim();
     const notes = ($('eventNotes')?.value || '').trim();
     if (!title) { $('eventTitle')?.focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $('eventDate')?.focus(); return; }
+    if (startTime && endTime && endTime <= startTime) { setStatus('End time must be after start time.', 'err'); $('eventEndTime')?.focus(); return; }
 
     const saveBtn = $('saveEventBtn');
     saveBtn.disabled = true;
     setStatus('Saving…');
     try {
       const action = editingEventId ? 'update' : 'add';
-      const payload = { action, title, date, time, notes };
+      const payload = { action, title, date, startTime, endTime, notes, addedBy: currentUserId() };
       if (editingEventId) payload.id = editingEventId;
       const json = await api('/api/calendar', { method: 'POST', body: JSON.stringify(payload) });
       calEvents = Array.isArray(json.events) ? json.events : calEvents;
@@ -382,6 +481,41 @@
     } finally {
       btn.disabled = false;
     }
+  }
+
+  function renderUnavailPanel() {
+    const list = $('unavailList');
+    if (!list) return;
+    const me = currentUserId();
+    const today = todayISO();
+    const mine = unavailEntries
+      .filter(entry => entry.user === me && entry.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const empty = $('unavailEmpty');
+    if (empty) empty.hidden = mine.length !== 0;
+
+    list.innerHTML = mine.map(entry => `
+      <div class="list-item">
+        <div class="item-info">
+          <span class="item-title">🚫 ${esc(formatDate(entry.date))}</span>
+        </div>
+        <button class="btn btn-danger btn-small" type="button" data-remove-unavail="${esc(entry.id)}">Remove</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-remove-unavail]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          setStatus('Saving…');
+          const json = await api('/api/unavailability', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.removeUnavail }) });
+          unavailEntries = Array.isArray(json.entries) ? json.entries : unavailEntries;
+          renderCalendarAll();
+          renderUnavailPanel();
+          setStatus('');
+        } catch (e) { setStatus(e.message, 'err'); }
+      });
+    });
   }
 
   async function initCalendar() {
@@ -418,11 +552,35 @@
     $('deleteEventBtn')?.addEventListener('click', deleteEventFromModal);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEventModal(); });
 
+    const unavailDate = $('unavailDate');
+    if (unavailDate && !unavailDate.value) unavailDate.value = todayISO();
+    $('unavailAddBtn')?.addEventListener('click', async () => {
+      const date = unavailDate?.value || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { unavailDate?.focus(); return; }
+      const btn = $('unavailAddBtn');
+      btn.disabled = true;
+      setStatus('Saving…');
+      try {
+        const json = await api('/api/unavailability', { method: 'POST', body: JSON.stringify({ action: 'add', user: currentUserId(), date }) });
+        unavailEntries = Array.isArray(json.entries) ? json.entries : unavailEntries;
+        renderCalendarAll();
+        renderUnavailPanel();
+        setStatus('');
+      } catch (e) { setStatus(e.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+
     renderCalendarAll();
+    renderUnavailPanel();
     try {
-      const json = await api('/api/calendar');
-      calEvents = Array.isArray(json.events) ? json.events : [];
+      const [calJson, unavailJson] = await Promise.all([
+        api('/api/calendar'),
+        api('/api/unavailability').catch(() => ({ entries: [] }))
+      ]);
+      calEvents = Array.isArray(calJson.events) ? calJson.events : [];
+      unavailEntries = Array.isArray(unavailJson.entries) ? unavailJson.entries : [];
       renderCalendarAll();
+      renderUnavailPanel();
     } catch (e) {
       setStatus('Could not load the calendar. ' + e.message, 'err');
     }
@@ -462,7 +620,15 @@
     }
   }
 
-  function init() {
+  async function init() {
+    const onLoginPage = !!$('userGrid');
+    if (!onLoginPage && !currentUserId()) {
+      window.location.replace('login.html');
+      return;
+    }
+    renderUserChip();
+    await loadUsers();
+    initLogin();
     initHome();
     initBucket();
     initTodo();
