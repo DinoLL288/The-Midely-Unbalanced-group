@@ -1,3 +1,10 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "eafdf3d5-b840-4a0a-9b77-52304d7a156b",
+      "text": "go to the beach",
+      "done": false,
+      "addedBy": "u4"
+    }
+  ]
 }
