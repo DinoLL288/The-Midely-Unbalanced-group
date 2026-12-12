@@ -41,42 +41,6 @@
         <div class="card-meta" id="homeTodoMeta">Loading…</div>
       </a>
     </div>
-
-    <section class="panel" style="margin-top:16px;">
-      <div class="panel-head">
-        <div>
-          <h2>Sync</h2>
-          <p class="muted small">Save changes to the GitHub repo so the calendar and lists are shared across devices.</p>
-        </div>
-        <p class="sync-status" id="syncStatus" aria-live="polite">Saved locally</p>
-      </div>
-
-      <div class="settings-grid">
-        <div class="field">
-          <label for="ghOwner">Repository owner</label>
-          <input class="input" id="ghOwner" type="text" placeholder="e.g. DinoLL288" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="ghRepo">Repository name</label>
-          <input class="input" id="ghRepo" type="text" placeholder="e.g. The-Midely-Unbalanced-group" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="ghBranch">Branch</label>
-          <input class="input" id="ghBranch" type="text" placeholder="main" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="ghToken">GitHub token (stored in this browser only)</label>
-          <input class="input" id="ghToken" type="password" placeholder="ghp_..." autocomplete="off">
-        </div>
-      </div>
-
-      <div class="settings-actions">
-        <button class="btn btn-primary" id="saveSettingsBtn" type="button">Save settings</button>
-        <button class="btn btn-secondary" id="syncNowBtn" type="button">Sync now</button>
-      </div>
-
-      <p class="note">The token needs permission to read/write repository contents. Without it, changes are saved only on this device.</p>
-    </section>
   </main>
 
   <footer class="footer">The Midely Unbalanced Group</footer>

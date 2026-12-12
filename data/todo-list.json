@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "id": "t1", "text": "Pick the next hangout date", "done": false },
+    { "id": "t2", "text": "Add more ideas to the bucket list", "done": false }
+  ]
+}
