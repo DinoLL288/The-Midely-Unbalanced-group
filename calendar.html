@@ -66,7 +66,15 @@
 
     <section class="panel">
       <h2>📲 Sync to your calendar</h2>
-      <p class="muted small">Events, dated to-dos and unavailability can sync into Google Calendar or Apple Calendar with the group's private subscribe link. Ask Luke for the link — anyone with it can see the calendar, so don't share it around.</p>
+      <p class="muted small">Events, dated to-dos and unavailability sync into Google Calendar or Apple Calendar with this subscribe link. Anyone with the link can see the calendar, so keep it in the group.</p>
+      <div class="field-row" style="align-items:flex-end;">
+        <div class="field" style="flex:1;">
+          <label for="feedLink">Subscribe link</label>
+          <input class="input" id="feedLink" type="text" readonly value="Loading…">
+        </div>
+        <button class="btn btn-primary" id="copyFeedLink" type="button">Copy link</button>
+      </div>
+      <p class="muted small">Google Calendar: Settings → Add calendar → From URL, paste the link. iPhone: Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar, paste the link.</p>
     </section>
   </main>
 

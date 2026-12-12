@@ -812,6 +812,22 @@
     $('nextMonth')?.addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
     $('todayBtn')?.addEventListener('click', () => { calMonth = new Date(); calMonth.setDate(1); renderCalendar(); });
     $('addEventBtn')?.addEventListener('click', () => openEventModal(todayISO(), null));
+    if ($('feedLink')) {
+      api('/api/feed-link')
+        .then(json => { if (json.url) $('feedLink').value = json.url; })
+        .catch(() => { $('feedLink').value = 'Could not load the link — refresh to try again.'; });
+      $('copyFeedLink')?.addEventListener('click', async () => {
+        const input = $('feedLink');
+        try {
+          await navigator.clipboard.writeText(input.value);
+          $('copyFeedLink').textContent = 'Copied ✓';
+          setTimeout(() => { $('copyFeedLink').textContent = 'Copy link'; }, 2000);
+        } catch {
+          input.select();
+          document.execCommand && document.execCommand('copy');
+        }
+      });
+    }
 
     grid.addEventListener('click', (e) => {
       if (e.target.closest('[data-todo-id]')) { window.location.href = 'todo.html'; return; }
