@@ -4,37 +4,43 @@
       "id": "u1",
       "name": "Luke",
       "avatar": "🦊",
-      "color": "#4aa8e0"
+      "color": "#4aa8e0",
+      "avatarImage": ""
     },
     {
       "id": "u2",
-      "name": "Charlotte",
+      "name": "Secret",
       "avatar": "🌸",
-      "color": "#f28bb4"
+      "color": "#f28bb4",
+      "avatarImage": ""
     },
     {
       "id": "u6",
       "name": "Isabella",
       "avatar": "🦋",
-      "color": "#9b7ede"
+      "color": "#9b7ede",
+      "avatarImage": ""
     },
     {
       "id": "u3",
       "name": "Alex",
       "avatar": "🎮",
-      "color": "#5cb87a"
+      "color": "#5cb87a",
+      "avatarImage": ""
     },
     {
       "id": "u4",
       "name": "Leo",
       "avatar": "🦁",
-      "color": "#f2994a"
+      "color": "#f2994a",
+      "avatarImage": ""
     },
     {
       "id": "u5",
       "name": "William",
       "avatar": "🚀",
-      "color": "#3fb8af"
+      "color": "#3fb8af",
+      "avatarImage": ""
     }
   ]
 }
