@@ -24,7 +24,7 @@ function newId() {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 const STORE_PATH = 'data/suggestions.json';
-const STATUSES = ['new', 'done', 'dismissed'];
+const STATUSES = ['new', 'done', 'built', 'dismissed'];
 
 function normalizeItem(item) {
   if (!item || typeof item !== 'object') return null;
@@ -107,15 +107,18 @@ async function handlePost(env, body) {
   }
 
   if (action === 'status') {
+    if (body.by !== 'u1') return jsonResponse({ error: 'Only Luke can do that' }, 403);
     const item = store.suggestions.find(v => v && v.id === body.id);
     if (!item) return jsonResponse({ error: 'Suggestion not found' }, 404);
     if (!STATUSES.includes(body.status)) return jsonResponse({ error: 'Unknown status' }, 400);
     item.status = body.status;
-    await saveStore(store, `Mark suggestion ${body.status}: ${item.text.slice(0, 80)}`);
+    const verb = body.status === 'done' ? 'Accept suggestion' : body.status === 'built' ? 'Build suggestion' : body.status === 'dismissed' ? 'Dismiss suggestion' : 'Reopen suggestion';
+    await saveStore(store, `${verb}: ${item.text.slice(0, 80)} (Luke)`);
     return jsonResponse({ ok: true, suggestions: store.suggestions });
   }
 
   if (action === 'remove') {
+    if (body.by !== 'u1') return jsonResponse({ error: 'Only Luke can do that' }, 403);
     const index = store.suggestions.findIndex(v => v && v.id === body.id);
     if (index === -1) return jsonResponse({ error: 'Suggestion not found' }, 404);
     const [removed] = store.suggestions.splice(index, 1);

@@ -1251,28 +1251,28 @@
     let suggestions = [];
     const render = () => {
       $('suggestionEmpty').hidden = suggestions.length !== 0;
-      const order = { new: 0, done: 1, dismissed: 2 };
+      const order = { new: 0, done: 1, built: 2, dismissed: 3 };
       const sorted = [...suggestions].sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || '').localeCompare(a.createdAt || ''));
       list.innerHTML = sorted.map(item => {
-        const statusLabel = item.status === 'done' ? '✅ Done' : item.status === 'dismissed' ? '✕ Dismissed' : '🆕 New';
+        const statusLabel = item.status === 'done' ? '✅ Accepted' : item.status === 'built' ? '🔨 Built' : item.status === 'dismissed' ? '✕ Dismissed' : '🆕 New';
         return `<div class="list-item">
           <div class="item-info">
             <span class="item-title">${esc(item.text)}</span>
             <span class="item-meta">${esc(userName(item.by))} · ${esc(formatWhen(item.createdAt))} · ${statusLabel}</span>
           </div>
-          <div class="item-actions">
-            ${item.status !== 'done' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="done">Done</button>` : ''}
+          ${currentUserId() === 'u1' ? `<div class="item-actions">
+            ${item.status === 'new' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="done">Accept</button>` : ''}
             ${item.status !== 'dismissed' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="dismissed">Dismiss</button>` : ''}
             ${item.status !== 'new' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="new">Reopen</button>` : ''}
             <button class="btn btn-danger btn-small" type="button" data-suggestion-remove="${esc(item.id)}">Delete</button>
-          </div>
+          </div>` : ''}
         </div>`;
       }).join('');
       list.querySelectorAll('[data-suggestion-status]').forEach(btn => {
         btn.addEventListener('click', async () => {
           try {
             setStatus('Saving…');
-            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'status', id: btn.dataset.suggestionStatus, status: btn.dataset.status }) });
+            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'status', id: btn.dataset.suggestionStatus, status: btn.dataset.status, by: currentUserId() }) });
             suggestions = Array.isArray(json.suggestions) ? json.suggestions : suggestions;
             render();
             setStatus('');
@@ -1285,7 +1285,7 @@
           if (!ok) return;
           try {
             setStatus('Deleting…');
-            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.suggestionRemove }) });
+            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.suggestionRemove, by: currentUserId() }) });
             suggestions = Array.isArray(json.suggestions) ? json.suggestions : suggestions;
             render();
             setStatus('');
