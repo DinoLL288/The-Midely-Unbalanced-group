@@ -209,6 +209,16 @@
       "y": 358,
       "size": 1,
       "user": "u4"
+    },
+    {
+      "id": "20b3ad1f-9ee8-4700-a9e8-72098086c8af",
+      "stickerId": "25709635-160a-4aa5-aae8-c672e121ce05",
+      "kind": "image",
+      "page": "login",
+      "x": 701,
+      "y": 377,
+      "size": 1,
+      "user": "u4"
     }
   ],
   "imports": [
