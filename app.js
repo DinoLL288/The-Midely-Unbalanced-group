@@ -488,6 +488,35 @@
         }
         return `<button class="theme-option ${selected ? 'selected' : ''}" type="button" data-theme="${t.id}">${swatch}${t.label}</button>`;
       }).join('');
+      const shared = users.filter(v => v.id !== me.id && v.customTheme && v.customTheme.bg && v.customTheme.accent);
+      const sharedRow = $('themeSharedRow');
+      const sharedPanel = $('themeSharedPanel');
+      if (sharedRow) {
+        if (shared.length) {
+          sharedPanel.hidden = false;
+          sharedRow.innerHTML = shared.map(v => {
+            const palette = buildCustomTheme(v.customTheme);
+            return `<button class="theme-option" type="button" data-shared-theme="${esc(v.id)}">
+              <span class="theme-swatch" style="background:linear-gradient(135deg, ${esc(palette.bg)} 50%, ${esc(palette.accent)} 50%)"></span>${esc(v.name)}'s theme</button>`;
+          }).join('');
+          sharedRow.querySelectorAll('[data-shared-theme]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const other = users.find(v => v.id === btn.dataset.sharedTheme);
+              if (!other || !other.customTheme) return;
+              const palette = buildCustomTheme(other.customTheme);
+              applyTheme('custom', palette);
+              me.theme = 'custom';
+              me.customTheme = palette;
+              renderThemePicker();
+              setStatus('Saving…');
+              try {
+                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme: palette }) });
+                setStatus('');
+              } catch (e) { setStatus(e.message, 'err'); }
+            });
+          });
+        } else if (sharedPanel) sharedPanel.hidden = true;
+      }
       row.querySelectorAll('[data-theme]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const theme = btn.dataset.theme;
@@ -1198,6 +1227,7 @@
     initBucket();
     initTodo();
     initCalendar();
+  initActivity();
   }
 
   if (document.readyState === 'loading') {
