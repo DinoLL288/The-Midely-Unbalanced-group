@@ -11,18 +11,7 @@
 
   const user = localStorage.getItem('mug-user') || '';
   const STICKERS = [
-    { id: 'heart', icon: '🩷', name: 'Heart' },
-    { id: 'star', icon: '⭐', name: 'Star' },
-    { id: 'moon', icon: '🌙', name: 'Moon' },
-    { id: 'music', icon: '🎵', name: 'Music' },
-    { id: 'dice', icon: '🎲', name: 'Dice' },
-    { id: 'camera', icon: '📷', name: 'Camera' },
-    { id: 'lock', icon: '🔐', name: 'Lock' },
-    { id: 'trophy', icon: '🏆', name: 'Trophy' },
-    { id: 'wave', icon: '🌊', name: 'Wave' },
-    { id: 'fire', icon: '🔥', name: 'Fire' },
-    { id: 'rainbow', icon: '🌈', name: 'Rainbow' },
-    { id: 'question', icon: '❓', name: 'Mystery' }
+  
   ];
   const pageKey = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '') || 'index';
 
