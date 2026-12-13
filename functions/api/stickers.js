@@ -67,6 +67,19 @@ function normalizeImport(value) {
   return { id, src, user: String(value.user || '').trim().slice(0, 40) };
 }
 
+async function userName(env, id) {
+  if (!id) return '';
+  try {
+    const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/data/users.json?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`;
+    const response = await fetch(url, { headers: githubHeaders(env.GITHUB_TOKEN) });
+    if (!response.ok) return id;
+    const json = await response.json();
+    const data = JSON.parse(decodeContent(json.content));
+    const found = (Array.isArray(data.users) ? data.users : []).find(u => u && u.id === id);
+    return (found && found.name) || id;
+  } catch { return id; }
+}
+
 async function getStore(env) {
   const repo = env.GITHUB_REPO;
   const token = env.GITHUB_TOKEN;
@@ -139,6 +152,8 @@ export async function onRequestPost(context) {
     const store = await getStore(env);
     const action = body.action || '';
     const user = String(body.user || '').trim().slice(0, 40);
+    const who = await userName(env, user);
+    const by = who ? ` (${who})` : '';
 
     if (action === 'place') {
       const placement = normalizePlacement({ ...(body.placement || {}), user });
@@ -150,7 +165,7 @@ export async function onRequestPost(context) {
         return jsonResponse({ error: 'Unknown sticker' }, 400);
       }
       store.placements.push(placement);
-      await saveStore(store, `Place sticker on ${placement.page}`);
+      await saveStore(store, `Place sticker on ${placement.page}${by}`);
       return jsonResponse({ ok: true, placement, placements: store.placements });
     }
 
@@ -161,7 +176,8 @@ export async function onRequestPost(context) {
       if (Number.isFinite(x)) placement.x = Math.round(Math.max(0, Math.min(10000, x)));
       if (Number.isFinite(y)) placement.y = Math.round(Math.max(0, Math.min(20000, y)));
       if (Number.isFinite(size)) placement.size = Math.max(0.4, Math.min(4, size));
-      await saveStore(store, `Move sticker on ${placement.page}`);
+      if (user) placement.user = user;
+      await saveStore(store, `Move sticker on ${placement.page}${by}`);
       return jsonResponse({ ok: true, placements: store.placements });
     }
 
@@ -169,14 +185,14 @@ export async function onRequestPost(context) {
       const index = store.placements.findIndex(p => p.id === body.placementId);
       if (index === -1) return jsonResponse({ error: 'Sticker not found' }, 404);
       const [removed] = store.placements.splice(index, 1);
-      await saveStore(store, `Remove sticker from ${removed.page}`);
+      await saveStore(store, `Remove sticker from ${removed.page}${by}`);
       return jsonResponse({ ok: true, placements: store.placements });
     }
 
     if (action === 'clear-page') {
       const page = cleanPage(body.page);
       store.placements = store.placements.filter(p => p.page !== page);
-      await saveStore(store, `Clear stickers from ${page}`);
+      await saveStore(store, `Clear stickers from ${page}${by}`);
       return jsonResponse({ ok: true, placements: store.placements });
     }
 
@@ -190,7 +206,7 @@ export async function onRequestPost(context) {
       await putFile(env, src, image, 'Add imported sticker image');
       const imported = { id, src, user };
       store.imports.push(imported);
-      await saveStore(store, 'Add imported sticker');
+      await saveStore(store, `Add imported sticker${by}`);
       return jsonResponse({ ok: true, sticker: imported, imports: store.imports });
     }
 

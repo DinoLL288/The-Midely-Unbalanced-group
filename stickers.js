@@ -151,6 +151,11 @@
 
   let placements = [];
   let imports = [];
+  let names = {};
+  fetch('/api/users').then(r => r.json()).then(j => {
+    (Array.isArray(j.users) ? j.users : []).forEach(u => { if (u && u.id) names[u.id] = u.name || u.id; });
+    render();
+  }).catch(() => {});
   let selectedId = null;
 
   const style = document.createElement('style');
@@ -249,6 +254,7 @@
       const size = pl.size || 1;
       const el = document.createElement('div');
       el.className = 'placed' + (pl.id === selectedId ? ' selected' : '');
+      if (pl.user) el.title = 'Placed by ' + (names[pl.user] || pl.user);
       el.style.left = pl.x + 'px';
       el.style.top = pl.y + 'px';
       if (pl.kind === 'image') {
