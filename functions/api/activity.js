@@ -19,7 +19,11 @@ export async function onRequestGet(context) {
     });
   }
   const commits = await response.json();
-  const entries = (Array.isArray(commits) ? commits : []).map(c => ({
+  // Only things people did on the site — not behind-the-scenes fixes.
+  const SITE_ACTIONS = /^(Place sticker|Move sticker|Remove sticker|Clear stickers|Add imported sticker|Add calendar event|Update calendar event|Remove calendar event|Add bucket list item|Remove bucket list item|Tick bucket list item|Untick bucket list item|Add to-do item|Remove to-do item|Tick to-do item|Untick to-do item|Set .*'?s (profile picture|theme)|Change .*'?s profile picture|Remove .*'?s profile picture|Rename account|Mark .* unavailable|Remove unavailability)/;
+  const entries = (Array.isArray(commits) ? commits : [])
+    .filter(c => SITE_ACTIONS.test(String((c.commit && c.commit.message) || '').split('\n')[0]))
+    .map(c => ({
     sha: (c.sha || '').slice(0, 7),
     message: String((c.commit && c.commit.message) || '').split('\n')[0].slice(0, 200),
     author: (c.author && c.author.login) || (c.commit && c.commit.author && c.commit.author.name) || 'someone',
