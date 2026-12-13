@@ -620,7 +620,7 @@
         if (!item) return;
         try {
           setStatus('Saving…');
-          const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'toggle', id: item.id, done: !item.done }) });
+          const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'toggle', id: item.id, done: !item.done, by: currentUserId() }) });
           renderBucket(json.items);
           setStatus('');
         } catch (e) { setStatus(e.message, 'err'); }
@@ -630,7 +630,7 @@
       btn.addEventListener('click', async () => {
         try {
           setStatus('Saving…');
-          const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.remove }) });
+          const json = await api('/api/bucket-list', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.remove, by: currentUserId() }) });
           renderBucket(json.items);
           setStatus('');
         } catch (e) { setStatus(e.message, 'err'); }
@@ -711,7 +711,7 @@
         if (!item) return;
         try {
           setStatus('Saving…');
-          const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'toggle', id: item.id, done: !item.done }) });
+          const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'toggle', id: item.id, done: !item.done, by: currentUserId() }) });
           renderTodo(json.items);
           setStatus('');
         } catch (e) { setStatus(e.message, 'err'); }
@@ -721,7 +721,7 @@
       btn.addEventListener('click', async () => {
         try {
           setStatus('Saving…');
-          const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.remove }) });
+          const json = await api('/api/todo-list', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.remove, by: currentUserId() }) });
           renderTodo(json.items);
           setStatus('');
         } catch (e) { setStatus(e.message, 'err'); }

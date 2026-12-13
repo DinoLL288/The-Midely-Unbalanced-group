@@ -62,6 +62,19 @@ async function getStore(env) {
   return { items, sha: json.sha, branch, repo, token };
 }
 
+async function userNames(env) {
+  try {
+    const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/data/users.json?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`;
+    const res = await fetch(url, { headers: githubHeaders(env.GITHUB_TOKEN) });
+    if (!res.ok) return {};
+    const json = await res.json();
+    const data = JSON.parse(decodeContent(json.content));
+    const names = {};
+    (Array.isArray(data.users) ? data.users : []).forEach(u => { if (u && u.id) names[u.id] = u.name || u.id; });
+    return names;
+  } catch { return {}; }
+}
+
 async function saveStore(store, message) {
   const content = encodeContent(JSON.stringify({ items: store.items }, null, 2) + '\n');
   const body = { message, content, branch: store.branch };
@@ -114,7 +127,9 @@ async function handlePost(env, body) {
       if (!text) return jsonResponse({ error: 'Text required' }, 400);
       const item = { id: newId(), text, done: false, addedBy: String(body.addedBy || '').trim().slice(0, 40) };
       store.items.push(item);
-      await saveStore(store, `Add bucket list item: ${text}`);
+      const names = await userNames(env);
+      const by = names[item.addedBy] ? ` (${names[item.addedBy]})` : '';
+      await saveStore(store, `Add bucket list item: ${text}${by}`);
       return jsonResponse({ ok: true, items: store.items });
     }
 
@@ -122,7 +137,9 @@ async function handlePost(env, body) {
       const item = store.items.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Item not found' }, 404);
       item.done = body.done === true;
-      await saveStore(store, `${item.done ? 'Tick' : 'Untick'} bucket list item: ${item.text}`);
+      const names = await userNames(env);
+      const by = names[body.by] ? ` (${names[body.by]})` : '';
+      await saveStore(store, `${item.done ? 'Tick' : 'Untick'} bucket list item: ${item.text}${by}`);
       return jsonResponse({ ok: true, items: store.items });
     }
 
@@ -130,7 +147,9 @@ async function handlePost(env, body) {
       const index = store.items.findIndex(v => v && v.id === body.id);
       if (index === -1) return jsonResponse({ error: 'Item not found' }, 404);
       const [removed] = store.items.splice(index, 1);
-      await saveStore(store, `Remove bucket list item: ${removed.text}`);
+      const names = await userNames(env);
+      const by = names[body.by] ? ` (${names[body.by]})` : '';
+      await saveStore(store, `Remove bucket list item: ${removed.text}${by}`);
       return jsonResponse({ ok: true, items: store.items });
     }
 
