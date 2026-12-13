@@ -182,16 +182,106 @@
   const THEMES = [
     { id: 'default', label: 'Light blue' },
     { id: 'black-blue', label: 'Black & blue' },
-    { id: 'black-white', label: 'Black & white' }
+    { id: 'black-white', label: 'Black & white' },
+    { id: 'custom', label: 'Make your own' }
   ];
-  function applyTheme(theme) {
+
+  // The six colours a person actually picks. Everything else is derived.
+  const DEFAULT_CUSTOM = {
+    bg: '#edf8ff', surface: '#ffffff', ink: '#1c3850',
+    inkSoft: '#52697b', line: '#d7e5ee', accent: '#2c6e92'
+  };
+  const CUSTOM_VARS = {
+    bg: '--bg', bgDeep: '--bg-deep', surface: '--surface', surfaceSoft: '--surface-soft',
+    ink: '--ink', inkSoft: '--ink-soft', inkFaint: '--ink-faint',
+    line: '--line', lineStrong: '--line-strong',
+    accent: '--accent', accentInk: '--accent-ink', accentSoft: '--accent-soft',
+    onAccent: '--on-accent', danger: '--danger', dangerSoft: '--danger-soft',
+    ok: '--ok', okSoft: '--ok-soft'
+  };
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+
+  function hexToRgb(hex) {
+    const m = HEX.exec(String(hex || ''));
+    if (!m) return { r: 0, g: 0, b: 0 };
+    const n = parseInt(m[0].slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHex(r, g, b) {
+    const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return '#' + c(r) + c(g) + c(b);
+  }
+  function mixHex(a, b, t) {
+    const A = hexToRgb(a), B = hexToRgb(b);
+    return rgbToHex(A.r + (B.r - A.r) * t, A.g + (B.g - A.g) * t, A.b + (B.b - A.b) * t);
+  }
+  function luminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function contrast(a, b) {
+    const L1 = luminance(a), L2 = luminance(b);
+    return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+  }
+  // Expand the six picked colours into the full palette the stylesheet uses.
+  function buildCustomTheme(base) {
+    const pick = (key) => HEX.test((base && base[key]) || '') ? base[key] : DEFAULT_CUSTOM[key];
+    const bg = pick('bg');
+    const surface = pick('surface');
+    const ink = pick('ink');
+    const inkSoft = HEX.test((base && base.inkSoft) || '') ? base.inkSoft : mixHex(ink, bg, 0.35);
+    const line = HEX.test((base && base.line) || '') ? base.line : mixHex(surface, ink, 0.14);
+    const accent = pick('accent');
+    const dark = luminance(bg) < 0.42;
+    const danger = dark ? '#ff8a7a' : '#a1443a';
+    const ok = dark ? '#5fd68f' : '#2f7553';
+    return {
+      bg,
+      bgDeep: mixHex(bg, '#000000', dark ? 0.35 : 0.06),
+      surface,
+      surfaceSoft: mixHex(surface, bg, dark ? 0.22 : 0.5),
+      ink,
+      inkSoft,
+      inkFaint: mixHex(inkSoft, bg, 0.45),
+      line,
+      lineStrong: mixHex(line, ink, 0.35),
+      accent,
+      accentInk: contrast(accent, bg) >= 3 ? accent : ink,
+      accentSoft: mixHex(accent, surface, dark ? 0.75 : 0.85),
+      onAccent: contrast(accent, '#ffffff') >= 3 ? '#ffffff' : '#0a1018',
+      danger,
+      dangerSoft: mixHex(bg, danger, dark ? 0.22 : 0.12),
+      ok,
+      okSoft: mixHex(bg, ok, dark ? 0.22 : 0.12)
+    };
+  }
+  function clearCustomVars() {
+    const root = document.documentElement;
+    Object.values(CUSTOM_VARS).forEach(name => root.style.removeProperty(name));
+    root.style.removeProperty('color-scheme');
+  }
+  function applyTheme(theme, customTheme) {
     const value = THEMES.some(t => t.id === theme) ? theme : 'default';
+    clearCustomVars();
     document.documentElement.dataset.theme = value;
+    if (value === 'custom' && customTheme) {
+      const palette = buildCustomTheme(customTheme);
+      Object.entries(CUSTOM_VARS).forEach(([key, name]) => {
+        if (palette[key]) document.documentElement.style.setProperty(name, palette[key]);
+      });
+      const dark = luminance(palette.bg) < 0.42;
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      try {
+        localStorage.setItem('mug-custom-theme', JSON.stringify(palette));
+        localStorage.setItem('mug-custom-dark', dark ? '1' : '0');
+      } catch {}
+    }
     try { localStorage.setItem('mug-theme', value); } catch {}
   }
   function applyMyTheme() {
     const me = users.find(v => v.id === currentUserId());
-    if (me) applyTheme(me.theme || 'default');
+    if (me) applyTheme(me.theme || 'default', me.customTheme);
   }
 
   async function loadUsers() {
@@ -229,7 +319,7 @@
             localStorage.setItem(USER_KEY, u.id);
             localStorage.setItem(USER_NAME_KEY, u.name);
             localStorage.setItem('mug-user-avatar', u.avatar || '👤');
-            applyTheme(u.theme || 'default');
+            applyTheme(u.theme || 'default', u.customTheme);
           } catch {}
           window.location.href = 'index.html';
         });
@@ -277,6 +367,73 @@
         });
       });
     };
+    const openThemeEditor = (me, onSaved) => {
+      const initial = buildCustomTheme(me.customTheme || DEFAULT_CUSTOM);
+      const fields = [
+        ['bg', 'Page background'],
+        ['surface', 'Card background'],
+        ['ink', 'Text'],
+        ['inkSoft', 'Muted text'],
+        ['accent', 'Accent & buttons'],
+        ['line', 'Borders']
+      ];
+      const dialog = document.createElement('dialog');
+      dialog.className = 'site-dialog theme-editor';
+      dialog.innerHTML = `
+        <form class="site-dialog-form" method="dialog">
+          <p class="site-dialog-eyebrow">Make it yours</p>
+          <h2 class="site-dialog-title">Custom theme</h2>
+          <p class="site-dialog-message">Pick a few colours — the rest are matched automatically. Only your account sees this.</p>
+          <div class="theme-editor-grid">
+            ${fields.map(([key, label]) => `
+              <label class="theme-field">
+                <input type="color" data-color="${key}" value="${esc(initial[key])}" aria-label="${label}">
+                <span>${label}</span>
+              </label>`).join('')}
+          </div>
+          <div class="theme-editor-preview" aria-hidden="true">
+            <span class="tp-swatch"></span>
+            <span class="tp-copy"><strong>Preview</strong><small>Your text, cards and buttons.</small></span>
+            <span class="tp-button">Button</span>
+          </div>
+          <div class="site-dialog-actions">
+            <button class="site-dialog-button" type="button" data-theme-cancel>Cancel</button>
+            <button class="site-dialog-button is-primary" type="submit">Use this theme</button>
+          </div>
+        </form>`;
+      document.body.appendChild(dialog);
+
+      const read = () => {
+        const base = {};
+        dialog.querySelectorAll('[data-color]').forEach(input => { base[input.dataset.color] = input.value; });
+        return buildCustomTheme(base);
+      };
+      const preview = () => {
+        const palette = read();
+        applyTheme('custom', palette);
+        const swatch = dialog.querySelector('.tp-swatch');
+        if (swatch) swatch.style.background = `linear-gradient(135deg, ${palette.bg} 50%, ${palette.accent} 50%)`;
+        return palette;
+      };
+      dialog.querySelectorAll('[data-color]').forEach(input => input.addEventListener('input', preview));
+      preview();
+
+      const restore = () => applyTheme(me.theme || 'default', me.customTheme);
+      const close = () => { if (dialog.open) dialog.close(); dialog.remove(); };
+      dialog.querySelector('[data-theme-cancel]').addEventListener('click', () => { close(); restore(); });
+      dialog.addEventListener('cancel', event => { event.preventDefault(); close(); restore(); });
+      dialog.querySelector('form').addEventListener('submit', event => {
+        event.preventDefault();
+        const customTheme = read();
+        close();
+        applyTheme('custom', customTheme);
+        me.theme = 'custom';
+        me.customTheme = customTheme;
+        onSaved(customTheme);
+      });
+      dialog.showModal();
+    };
+
     const renderThemePicker = () => {
       const panel = $('themePanel');
       const row = $('themeRow');
@@ -284,13 +441,32 @@
       const me = users.find(v => v.id === currentUserId());
       if (!me) { panel.hidden = true; return; }
       panel.hidden = false;
-      row.innerHTML = THEMES.map(t => `
-        <button class="theme-option ${(me.theme || 'default') === t.id ? 'selected' : ''}" type="button" data-theme="${t.id}">
-          <span class="theme-swatch ${t.id}"></span>${t.label}
-        </button>`).join('');
+      const active = me.theme || 'default';
+      row.innerHTML = THEMES.map(t => {
+        const selected = active === t.id;
+        let swatch;
+        if (t.id === 'custom') {
+          const palette = buildCustomTheme(me.customTheme || DEFAULT_CUSTOM);
+          swatch = `<span class="theme-swatch" style="background:linear-gradient(135deg, ${esc(palette.bg)} 50%, ${esc(palette.accent)} 50%)"></span>`;
+        } else {
+          swatch = `<span class="theme-swatch ${t.id}"></span>`;
+        }
+        return `<button class="theme-option ${selected ? 'selected' : ''}" type="button" data-theme="${t.id}">${swatch}${t.label}</button>`;
+      }).join('');
       row.querySelectorAll('[data-theme]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const theme = btn.dataset.theme;
+          if (theme === 'custom') {
+            openThemeEditor(me, async (customTheme) => {
+              renderThemePicker();
+              setStatus('Saving…');
+              try {
+                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme }) });
+                setStatus('');
+              } catch (e) { setStatus(e.message, 'err'); }
+            });
+            return;
+          }
           applyTheme(theme);
           me.theme = theme;
           renderThemePicker();

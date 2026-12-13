@@ -31,7 +31,24 @@ function cleanName(value) {
 const STORE_PATH = 'data/users.json';
 const AVATARS = ['🦊','🐼','🐸','🦉','🐙','🦄','🐢','🦋','🌸','⭐','🍓','🍕','🎮','🎧','⚽','🚀','🌈','🔥','💎','🎸','🐱','🐶','🦁','🐨'];
 const COLORS = ['#4aa8e0', '#f28bb4', '#9b7ede', '#5cb87a', '#f2994a', '#e05a5a', '#c9a24a', '#3fb8af'];
-const THEMES = ['default', 'black-blue', 'black-white'];
+const THEMES = ['default', 'black-blue', 'black-white', 'custom'];
+// Every colour a saved custom theme must carry (all plain 6-digit hex).
+const THEME_COLOR_KEYS = [
+  'bg', 'bgDeep', 'surface', 'surfaceSoft', 'ink', 'inkSoft', 'inkFaint',
+  'line', 'lineStrong', 'accent', 'accentInk', 'accentSoft', 'onAccent',
+  'danger', 'dangerSoft', 'ok', 'okSoft'
+];
+
+function cleanTheme(value) {
+  if (!value || typeof value !== 'object') return null;
+  const out = {};
+  for (const key of THEME_COLOR_KEYS) {
+    const color = value[key];
+    if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) return null;
+    out[key] = color.toLowerCase();
+  }
+  return out;
+}
 const DEFAULT_USERS = [
   { id: 'u1', name: 'Luke', avatar: '🦊', color: '#4aa8e0', theme: 'default' },
   { id: 'u2', name: 'Charlotte', avatar: '🌸', color: '#f28bb4', theme: 'default' },
@@ -49,14 +66,22 @@ function normalizeUser(value) {
   const id = typeof value.id === 'string' && value.id ? value.id : '';
   const name = cleanName(value.name);
   if (!id || !name) return null;
-  return {
+  let theme = THEMES.includes(value.theme) ? value.theme : 'default';
+  const customTheme = cleanTheme(value.customTheme);
+  // A custom theme with no valid palette falls back to the default look.
+  if (theme === 'custom' && !customTheme) theme = 'default';
+  const user = {
     id,
     name,
     avatar: AVATARS.includes(value.avatar) ? value.avatar : '⭐',
     color: COLORS.includes(value.color) ? value.color : COLORS[0],
     avatarImage: typeof value.avatarImage === 'string' && /^avatars\/u\d+\.jpg(\?v=\d+)?$/.test(value.avatarImage) ? value.avatarImage : '',
-    theme: THEMES.includes(value.theme) ? value.theme : 'default'
+    theme
   };
+  // Keep the palette even while a built-in theme is active, so switching
+  // back to "Make your own" restores what they built.
+  if (customTheme) user.customTheme = customTheme;
+  return user;
 }
 
 async function getStore(env) {
@@ -168,8 +193,16 @@ export async function onRequestPost(context) {
       const user = store.users.find(v => v && v.id === body.id);
       if (!user) return jsonResponse({ error: 'Account not found' }, 404);
       if (!THEMES.includes(body.theme)) return jsonResponse({ error: 'Pick a theme from the options' }, 400);
+      if (body.theme === 'custom') {
+        const customTheme = cleanTheme(body.customTheme);
+        if (!customTheme) return jsonResponse({ error: 'That custom theme is missing some colours' }, 400);
+        user.customTheme = customTheme;
+      }
       user.theme = body.theme;
-      await saveStore(store, `Set ${user.name}'s theme to ${body.theme}`);
+      const message = body.theme === 'custom'
+        ? `Set ${user.name}'s custom theme`
+        : `Set ${user.name}'s theme to ${body.theme}`;
+      await saveStore(store, message);
       return jsonResponse({ ok: true, users: store.users });
     }
 

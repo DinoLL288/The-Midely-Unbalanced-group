@@ -6,7 +6,7 @@
   <title>To-do list · The Mildly Unbalanced Group</title>
   <meta name="description" content="The stuff we actually need to get done.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('mug-theme')||'default'}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('mug-theme')||'default',d=document.documentElement;d.dataset.theme=t;if(t==='custom'){var c=JSON.parse(localStorage.getItem('mug-custom-theme')||'{}'),m={bg:'--bg',bgDeep:'--bg-deep',surface:'--surface',surfaceSoft:'--surface-soft',ink:'--ink',inkSoft:'--ink-soft',inkFaint:'--ink-faint',line:'--line',lineStrong:'--line-strong',accent:'--accent',accentInk:'--accent-ink',accentSoft:'--accent-soft',onAccent:'--on-accent',danger:'--danger',dangerSoft:'--danger-soft',ok:'--ok',okSoft:'--ok-soft'};for(var k in m){if(c[k])d.style.setProperty(m[k],c[k])}d.style.colorScheme=localStorage.getItem('mug-custom-dark')==='1'?'dark':'light'}}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>

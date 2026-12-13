@@ -938,3 +938,73 @@ html[data-theme="black-white"] .footer { color: var(--ink-faint); }
 .theme-swatch.default { background: linear-gradient(135deg, #badff5 50%, #4aa8e0 50%); }
 .theme-swatch.black-blue { background: linear-gradient(135deg, #000 50%, #3d8bff 50%); }
 .theme-swatch.black-white { background: linear-gradient(135deg, #000 50%, #fff 50%); }
+
+/* Custom theme — the full palette is written onto <html> by app.js */
+html[data-theme="custom"] body { background: linear-gradient(160deg, var(--bg-deep) 0%, var(--bg) 100%); }
+html[data-theme="custom"] .panel { background: var(--surface); border-color: var(--line); }
+html[data-theme="custom"] .home-card,
+html[data-theme="custom"] .list-item,
+html[data-theme="custom"] .user-card,
+html[data-theme="custom"] .agenda-item { background: var(--surface-soft); border-color: var(--line); }
+html[data-theme="custom"] .input,
+html[data-theme="custom"] .select,
+html[data-theme="custom"] .site-dialog-input { background: var(--surface-soft); border-color: var(--line-strong); color: var(--ink); }
+html[data-theme="custom"] .input::placeholder { color: var(--ink-faint); }
+html[data-theme="custom"] .btn-primary { background: var(--accent); color: var(--on-accent); }
+html[data-theme="custom"] .btn-primary:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.08); }
+html[data-theme="custom"] .btn-secondary { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--line); }
+html[data-theme="custom"] .btn-secondary:hover { background: var(--surface-soft); }
+html[data-theme="custom"] .btn-danger { background: var(--danger-soft); color: var(--danger); }
+html[data-theme="custom"] .back-link,
+html[data-theme="custom"] .user-chip { background: var(--surface-soft); color: var(--ink); }
+html[data-theme="custom"] .back-link:hover,
+html[data-theme="custom"] .user-chip:hover { background: var(--accent-soft); color: var(--accent-ink); }
+html[data-theme="custom"] .progress { background: var(--line); }
+html[data-theme="custom"] .progress i { background: var(--accent); }
+html[data-theme="custom"] .cal-day { background: var(--surface-soft); border-color: var(--line); }
+html[data-theme="custom"] .cal-day:hover { background: var(--surface); border-color: var(--line-strong); }
+html[data-theme="custom"] .cal-day.muted { opacity: 0.45; }
+html[data-theme="custom"] .cal-event { background: var(--accent-soft); color: var(--accent-ink); }
+html[data-theme="custom"] .cal-todo { background: var(--ok-soft); color: var(--ok); }
+html[data-theme="custom"] .cal-unavail { background: var(--danger-soft); color: var(--danger); }
+html[data-theme="custom"] .modal-card { background: var(--surface); color: var(--ink); }
+html[data-theme="custom"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
+html[data-theme="custom"] .site-dialog-button { background: var(--surface-soft); color: var(--accent-ink); border-color: var(--line-strong); }
+html[data-theme="custom"] .site-dialog-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+html[data-theme="custom"] .site-dialog-button.is-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+html[data-theme="custom"] .eyebrow,
+html[data-theme="custom"] .site-dialog-eyebrow { color: var(--accent-ink); }
+html[data-theme="custom"] .pfp-option { background: var(--surface-soft); }
+html[data-theme="custom"] #sticker-palette { background: var(--surface); border-color: var(--line); }
+html[data-theme="custom"] #sticker-palette h4 { color: var(--ink); }
+html[data-theme="custom"] #sticker-palette .hint { color: var(--ink-soft); }
+html[data-theme="custom"] #sticker-palette .pslot { background: var(--surface-soft); }
+html[data-theme="custom"] #sticker-palette .row button { background: var(--surface-soft); border-color: var(--line); color: var(--accent-ink); }
+html[data-theme="custom"] .empty,
+html[data-theme="custom"] .footer { color: var(--ink-faint); }
+
+/* Custom theme editor */
+.theme-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.theme-field {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface-soft); font-weight: 600; cursor: pointer;
+}
+.theme-field input[type="color"] {
+  width: 34px; height: 34px; padding: 0; flex: none;
+  border: 2px solid var(--line-strong); border-radius: 10px; background: none; cursor: pointer;
+}
+.theme-field span { line-height: 1.25; }
+.theme-editor-preview {
+  display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink);
+}
+.tp-swatch { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; }
+.tp-copy { display: flex; flex-direction: column; line-height: 1.3; }
+.tp-copy small { color: var(--ink-soft); }
+.tp-button {
+  margin-left: auto; padding: 8px 16px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 0.82rem;
+}
+@media (max-width: 460px) { .theme-editor-grid { grid-template-columns: 1fr; } }
