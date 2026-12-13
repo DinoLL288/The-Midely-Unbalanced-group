@@ -11,5 +11,11 @@
       "user": "u4"
     }
   ],
-  "imports": []
+  "imports": [
+    {
+      "id": "38867b15-13e3-48d5-b0ea-54c299cec3c3",
+      "src": "stickers/38867b15-13e3-48d5-b0ea-54c299cec3c3.png",
+      "user": "u1"
+    }
+  ]
 }
