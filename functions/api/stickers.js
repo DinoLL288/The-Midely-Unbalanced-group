@@ -217,7 +217,7 @@ async function handlePost(env, body) {
       }
       const id = newId();
       const src = `stickers/${id}.png`;
-      await putFile(env, src, image, 'Add imported sticker image');
+      await putFile(env, src, image, `Add imported sticker image${by}`);
       const imported = { id, src, user };
       store.imports.push(imported);
       await saveStore(store, `Add imported sticker${by}`);
