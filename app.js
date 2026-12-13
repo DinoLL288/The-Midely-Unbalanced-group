@@ -70,6 +70,23 @@
     return '👤';
   };
 
+  // Small round profile picture for shared lists and the calendar. Uses the
+  // uploaded photo when there is one, otherwise the person's emoji avatar.
+  const avatarBadge = (id, extraClass = '') => {
+    const name = userName(id) || 'Someone';
+    const img = userAvatarImage(id);
+    if (img) {
+      return `<img class="mini-pfp ${extraClass}" src="${esc(img)}" alt="${esc(name)}" title="${esc(name)}" loading="lazy">`;
+    }
+    const u = users.find(v => v.id === id);
+    const emoji = (u && u.avatar) || userAvatar(id);
+    const color = (u && u.color) || '#4aa8e0';
+    return `<span class="mini-pfp mini-pfp-emoji ${extraClass}" style="background:${esc(color)}" title="${esc(name)}" aria-label="${esc(name)}">${esc(emoji)}</span>`;
+  };
+  const addedByLine = (id) => id
+    ? `<span class="item-meta byline">${avatarBadge(id)}<span>added by ${esc(userName(id))}</span></span>`
+    : '';
+
   function renderUserChip() {
     const chip = $('userChip');
     if (!chip) return;
@@ -543,7 +560,7 @@
         <button class="tick" type="button" data-toggle="${esc(item.id)}" aria-label="${item.done ? 'Mark not done' : 'Mark done'}">${item.done ? '✓' : ''}</button>
         <div class="item-info">
           <span class="item-title">${esc(item.text)}</span>
-          ${item.addedBy ? `<span class="item-meta">added by ${esc(userName(item.addedBy))}</span>` : ''}
+          ${addedByLine(item.addedBy)}
         </div>
         <button class="btn btn-danger btn-small" type="button" data-remove="${esc(item.id)}">Remove</button>
       </div>
@@ -629,7 +646,7 @@
         <div class="item-info">
           <span class="item-title">${esc(item.text)}</span>
           ${item.date ? `<span class="item-meta">📅 ${esc(formatDate(item.date))}${item.startTime ? ' · ' + esc(item.startTime + (item.endTime ? '–' + item.endTime : '')) : ''}</span>` : ''}
-          ${item.addedBy ? `<span class="item-meta">added by ${esc(userName(item.addedBy))}</span>` : ''}
+          ${addedByLine(item.addedBy)}
         </div>
         <button class="btn btn-danger btn-small" type="button" data-remove="${esc(item.id)}">Remove</button>
       </div>
@@ -804,12 +821,12 @@
           ${isToday ? '<span class="cal-today-tag">Today</span>' : ''}
         </div>
         ${shown.map(ev => `<div class="cal-event" data-event-id="${esc(ev.id)}">
-          <span class="cal-event-title">${ev.repeat ? '🔁 ' : ''}${esc(ev.title)}</span>
+          <span class="cal-event-title">${ev.addedBy ? avatarBadge(ev.addedBy, 'mini-pfp-tiny') + ' ' : ''}${ev.repeat ? '🔁 ' : ''}${esc(ev.title)}</span>
           ${evTimeLabel(ev) ? `<span class="cal-event-time">${esc(evTimeLabel(ev))}</span>` : ''}
         </div>`).join('')}
         ${more > 0 ? `<div class="cal-event-more">+${more} more</div>` : ''}
         ${dayTodos.map(todo => `<div class="cal-todo" data-todo-id="${esc(todo.id)}" title="To-do: ${esc(todo.text)}">✅ ${esc(todo.text)}${todo.startTime ? ` <span class="cal-event-time">${esc(todo.startTime + (todo.endTime ? '–' + todo.endTime : ''))}</span>` : ''}</div>`).join('')}
-        ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${esc(userAvatar(entry.user))} ${esc(userName(entry.user))}</div>`).join('')}
+        ${dayUnavail.map(entry => `<div class="cal-unavail" title="${esc(userName(entry.user))} is unavailable">🚫 ${avatarBadge(entry.user, 'mini-pfp-tiny')} ${esc(userName(entry.user))}</div>`).join('')}
       </div>`;
     }
     grid.innerHTML = html;
@@ -837,12 +854,12 @@
       const d = new Date(ev.date + 'T00:00:00');
       const mon = d.toLocaleDateString(undefined, { month: 'short' });
       const day = d.getDate();
-      const meta = [formatDate(ev.date), evTimeLabel(ev), ev.repeat ? '🔁 ' + REPEAT_LABELS[ev.repeat] : '', ev.notes, ev.addedBy ? 'added by ' + userName(ev.addedBy) : ''].filter(Boolean).join(' · ');
+      const meta = [formatDate(ev.date), evTimeLabel(ev), ev.repeat ? '🔁 ' + REPEAT_LABELS[ev.repeat] : '', ev.notes].filter(Boolean).join(' · ');
       return `<div class="agenda-item">
         <div class="agenda-date"><span class="mon">${esc(mon)}</span><span class="day">${day}</span></div>
         <div class="agenda-body">
           <div class="agenda-title">${esc(ev.title)}</div>
-          <div class="agenda-meta">${esc(meta)}</div>
+          <div class="agenda-meta">${esc(meta)}${ev.addedBy ? ` · <span class="byline">${avatarBadge(ev.addedBy, 'mini-pfp-tiny')} added by ${esc(userName(ev.addedBy))}</span>` : ''}</div>
         </div>
         <div class="agenda-actions">
           ${ev.isTodo
