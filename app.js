@@ -284,7 +284,6 @@
       const me = users.find(v => v.id === currentUserId());
       if (!me) { panel.hidden = true; return; }
       panel.hidden = false;
-      $('themeFor').textContent = 'This theme is just for ' + me.name + "'s account — everyone else keeps their own.";
       row.innerHTML = THEMES.map(t => `
         <button class="theme-option ${(me.theme || 'default') === t.id ? 'selected' : ''}" type="button" data-theme="${t.id}">
           <span class="theme-swatch ${t.id}"></span>${t.label}
