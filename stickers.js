@@ -27,6 +27,14 @@
   let cutoutModulePromise = null;
   let paletteStatus = '';
   let importMode = 'add';
+  // Calm mode: hide most stickers, keep a random ~35% each time it is
+  // turned on or the page reloads. The choice is per device, per load.
+  let calmMode = localStorage.getItem('mug-calm-mode') === '1';
+  let calmKept = new Set();
+  function pickCalm() {
+    calmKept = new Set();
+    placements.forEach(pl => { if (Math.random() < 0.35) calmKept.add(pl.id); });
+  }
 
   function setPaletteStatus(text) {
     paletteStatus = text || '';
@@ -235,6 +243,7 @@
       imports = Array.isArray(json.imports) ? json.imports : [];
       const all = Array.isArray(json.placements) ? json.placements : [];
       placements = all.filter(p => String(p.page || '').replace(/\.html$/i, '') === pageKey);
+      if (calmMode) pickCalm();
     } catch (e) { /* keep what's on screen if the load fails */ }
     render();
     renderPalette();
@@ -249,6 +258,7 @@
     layer.querySelectorAll('.placed').forEach(el => el.remove());
     layer.style.height = Math.max(document.body.scrollHeight, window.innerHeight) + 'px';
     placements.forEach(pl => {
+      if (calmMode && !calmKept.has(pl.id)) return;
       const st = findSticker(pl);
       if (!st) return;
       const size = pl.size || 1;
@@ -406,6 +416,9 @@
       </div>
       <p class="status" id="sticker-status"></p>
       <div class="row">
+        <button type="button" id="sticker-calm-btn">${calmMode ? '🧘 Calm mode: on' : '🧘 Calm mode: off'}</button>
+      </div>
+      <div class="row">
         <button type="button" id="sticker-add-btn">➕ Add a sticker</button>
         <button type="button" id="sticker-make-btn">✂️ Make a sticker</button>
         <button type="button" id="sticker-clear-btn">Empty Da Page </button>
@@ -416,6 +429,13 @@
       slot.addEventListener('click', () => placeSticker(slot.dataset.kind, slot.dataset.id));
     });
     const fileInput = palette.querySelector('#sticker-file');
+    palette.querySelector('#sticker-calm-btn').addEventListener('click', () => {
+      calmMode = !calmMode;
+      try { localStorage.setItem('mug-calm-mode', calmMode ? '1' : '0'); } catch {}
+      if (calmMode) pickCalm();
+      render();
+      renderPalette();
+    });
     palette.querySelector('#sticker-add-btn').addEventListener('click', () => { importMode = 'add'; fileInput.click(); });
     palette.querySelector('#sticker-make-btn').addEventListener('click', () => { importMode = 'make'; fileInput.click(); });
     fileInput.addEventListener('change', async () => {
