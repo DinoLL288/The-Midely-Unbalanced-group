@@ -1208,6 +1208,42 @@
     }
   }
 
+  // --- Activity page ---
+  function formatWhen(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const now = new Date();
+    const mins = Math.round((now - d) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + 'm ago';
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return hours + 'h ago';
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+  async function initActivity() {
+    const list = $('activityList');
+    if (!list) return;
+    const load = async () => {
+      setStatus('Loading activity…');
+      try {
+        const json = await api('/api/activity');
+        const entries = Array.isArray(json.entries) ? json.entries : [];
+        $('activityEmpty').hidden = entries.length !== 0;
+        list.innerHTML = entries.map(e => `
+          <div class="list-item">
+            <div class="item-info">
+              <span class="item-title">${esc(e.message)}</span>
+              <span class="item-meta">${esc(e.author)} · ${esc(formatWhen(e.date))}</span>
+            </div>
+          </div>`).join('');
+        setStatus('');
+      } catch (err) { setStatus(err.message, 'err'); }
+    };
+    $('activityRefresh')?.addEventListener('click', load);
+    await load();
+  }
+
   async function init() {
     const onLoginPage = !!$('userGrid');
     if (!onLoginPage && !currentUserId()) {
