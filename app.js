@@ -14,6 +14,16 @@
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+  // Tiny localStorage cache so a page can paint its last data straight
+  // away (for example when coming back to it) while the fresh copy loads.
+  // The data is shared by the group, so there is nothing per-account here.
+  const cacheRead = (key) => {
+    try { const raw = localStorage.getItem('mug-cache-' + key); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  };
+  const cacheWrite = (key, value) => {
+    try { localStorage.setItem('mug-cache-' + key, JSON.stringify(value)); } catch {}
+  };
+
   function setStatus(message, type) {
     const el = $('pageStatus');
     if (!el) return;
@@ -49,6 +59,11 @@
   const USER_KEY = 'mug-user';
   const USER_NAME_KEY = 'mug-user-name';
   let users = [];
+  let usersReady = Promise.resolve();
+  {
+    const cached = cacheRead('users');
+    if (cached && Array.isArray(cached.users)) users = cached.users;
+  }
   const currentUserId = () => { try { return localStorage.getItem(USER_KEY) || ''; } catch { return ''; } };
   const userName = (id) => {
     const u = users.find(v => v.id === id);
@@ -304,8 +319,11 @@
   async function loadUsers() {
     try {
       const json = await api('/api/users');
-      users = Array.isArray(json.users) ? json.users : [];
-    } catch { users = []; }
+      if (Array.isArray(json.users) && json.users.length) {
+        users = json.users;
+        cacheWrite('users', { users });
+      }
+    } catch { /* keep the cached list when the network is slow or down */ }
     applyMyTheme();
     renderUserChip();
   }
@@ -543,6 +561,7 @@
     const listEl = $('bucketList');
     if (!listEl) return;
     const list = Array.isArray(items) ? items : [];
+    cacheWrite('bucket', { items: list });
     const done = list.filter(i => i.done).length;
 
     const count = $('bucketCount');
@@ -596,6 +615,9 @@
     const input = $('bucketInput');
     const addBtn = $('bucketAddBtn');
 
+    const cached = cacheRead('bucket');
+    if (cached && Array.isArray(cached.items)) renderBucket(cached.items);
+
     const add = async () => {
       const text = (input?.value || '').trim();
       if (!text) { input?.focus(); return; }
@@ -615,10 +637,11 @@
 
     try {
       const json = await api('/api/bucket-list');
+      await usersReady;
       renderBucket(json.items);
     } catch (e) {
       setStatus('Could not load the bucket list. ' + e.message, 'err');
-      renderBucket([]);
+      if (!cached) renderBucket([]);
     }
   }
 
@@ -629,6 +652,7 @@
     const listEl = $('todoList');
     if (!listEl) return;
     const list = Array.isArray(items) ? items : [];
+    cacheWrite('todo', { items: list });
     const done = list.filter(i => i.done).length;
 
     const count = $('todoCount');
@@ -682,6 +706,9 @@
     const input = $('todoInput');
     const addBtn = $('todoAddBtn');
 
+    const cached = cacheRead('todo');
+    if (cached && Array.isArray(cached.items)) renderTodo(cached.items);
+
     const add = async () => {
       const text = (input?.value || '').trim();
       if (!text) { input?.focus(); return; }
@@ -708,10 +735,11 @@
 
     try {
       const json = await api('/api/todo-list');
+      await usersReady;
       renderTodo(json.items);
     } catch (e) {
       setStatus('Could not load the to-do list. ' + e.message, 'err');
-      renderTodo([]);
+      if (!cached) renderTodo([]);
     }
   }
 
@@ -870,7 +898,11 @@
     }).join('');
   }
 
-  function renderCalendarAll() { renderCalendar(); renderAgenda(); }
+  function renderCalendarAll() {
+    cacheWrite('calendar', { events: calEvents, entries: unavailEntries, items: calTodos });
+    renderCalendar();
+    renderAgenda();
+  }
 
   function openEventModal(date, eventId) {
     const modal = $('eventModal');
@@ -1000,6 +1032,13 @@
     const grid = $('calGrid');
     if (!grid) return;
 
+    const cached = cacheRead('calendar');
+    if (cached) {
+      if (Array.isArray(cached.events)) calEvents = cached.events;
+      if (Array.isArray(cached.entries)) unavailEntries = cached.entries;
+      if (Array.isArray(cached.items)) calTodos = cached.items;
+    }
+
     $('prevMonth')?.addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
     $('nextMonth')?.addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
     $('todayBtn')?.addEventListener('click', () => { calMonth = new Date(); calMonth.setDate(1); renderCalendar(); });
@@ -1076,6 +1115,7 @@
       calEvents = Array.isArray(calJson.events) ? calJson.events : [];
       unavailEntries = Array.isArray(unavailJson.entries) ? unavailJson.entries : [];
       calTodos = Array.isArray(todoJson.items) ? todoJson.items : [];
+      await usersReady;
       renderCalendarAll();
       renderUnavailPanel();
     } catch (e) {
@@ -1092,6 +1132,27 @@
     const todo = $('homeTodoMeta');
     if (!cal && !bucket && !todo) return;
 
+    const paintCounts = (events, bucketItems, todoItems) => {
+      const upcoming = events.filter(e => e.date >= todayISO()).length;
+      if (cal) cal.textContent = upcoming + ' upcoming event' + (upcoming === 1 ? '' : 's');
+      const bDone = bucketItems.filter(i => i.done).length;
+      if (bucket) bucket.textContent = `${bDone} of ${bucketItems.length} done`;
+      const tDone = todoItems.filter(i => i.done).length;
+      if (todo) todo.textContent = `${tDone} of ${todoItems.length} done`;
+    };
+
+    // Paint last-known numbers immediately, then refresh below.
+    const cb = cacheRead('bucket');
+    const ct = cacheRead('todo');
+    const cc = cacheRead('calendar');
+    if (cb || ct || cc) {
+      paintCounts(
+        cc && Array.isArray(cc.events) ? cc.events : [],
+        cb && Array.isArray(cb.items) ? cb.items : [],
+        ct && Array.isArray(ct.items) ? ct.items : []
+      );
+    }
+
     try {
       const [calJson, bucketJson, todoJson] = await Promise.all([
         api('/api/calendar'),
@@ -1102,18 +1163,19 @@
       const bucketItems = Array.isArray(bucketJson.items) ? bucketJson.items : [];
       const todoItems = Array.isArray(todoJson.items) ? todoJson.items : [];
 
-      const upcoming = events.filter(e => e.date >= todayISO()).length;
-      if (cal) cal.textContent = upcoming + ' upcoming event' + (upcoming === 1 ? '' : 's');
-
-      const bDone = bucketItems.filter(i => i.done).length;
-      if (bucket) bucket.textContent = `${bDone} of ${bucketItems.length} done`;
-
-      const tDone = todoItems.filter(i => i.done).length;
-      if (todo) todo.textContent = `${tDone} of ${todoItems.length} done`;
+      paintCounts(events, bucketItems, todoItems);
+      cacheWrite('bucket', { items: bucketItems });
+      cacheWrite('todo', { items: todoItems });
+      const oldCal = cc && typeof cc === 'object' ? cc : {};
+      cacheWrite('calendar', {
+        events,
+        entries: Array.isArray(oldCal.entries) ? oldCal.entries : [],
+        items: Array.isArray(oldCal.items) ? oldCal.items : []
+      });
     } catch (e) {
-      if (cal) cal.textContent = 'Unavailable';
-      if (bucket) bucket.textContent = 'Unavailable';
-      if (todo) todo.textContent = 'Unavailable';
+      if (cal && !cc) cal.textContent = 'Unavailable';
+      if (bucket && !cb) bucket.textContent = 'Unavailable';
+      if (todo && !ct) todo.textContent = 'Unavailable';
     }
   }
 
@@ -1124,8 +1186,14 @@
       return;
     }
     renderUserChip();
-    await loadUsers();
-    initLogin();
+    // Start the account fetch and the page's data fetches together instead
+    // of waiting for one network round trip before starting the next.
+    usersReady = loadUsers();
+    if (onLoginPage) {
+      await usersReady;
+      initLogin();
+      return;
+    }
     initHome();
     initBucket();
     initTodo();
