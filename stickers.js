@@ -408,7 +408,7 @@
       <div class="row">
         <button type="button" id="sticker-add-btn">➕ Add a sticker</button>
         <button type="button" id="sticker-make-btn">✂️ Make a sticker</button>
-        <button type="button" id="sticker-clear-btn">Clear this page</button>
+        <button type="button" id="sticker-clear-btn">Empty Da Page </button>
         <input type="file" id="sticker-file" accept="image/*" hidden>
       </div>`;
     setPaletteStatus(paletteStatus);
