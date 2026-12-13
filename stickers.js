@@ -37,6 +37,7 @@
   const MAX_STICKER_BASE64 = 700000; // matches /api/stickers import limit
   let cutoutModulePromise = null;
   let paletteStatus = '';
+  let importMode = 'add';
 
   function setPaletteStatus(text) {
     paletteStatus = text || '';
@@ -143,6 +144,19 @@
     } finally {
       try { original?.close?.(); } catch (e) {}
       if (source !== original) { try { source?.close?.(); } catch (e) {} }
+    }
+  }
+
+  // Plain import: keep the picture exactly as it is (transparent PNGs stay
+  // transparent) — no background removal, no upload of the original.
+  async function plainSticker(file, onStatus) {
+    onStatus('Reading your image…');
+    const bitmap = await decodeImage(file);
+    try {
+      onStatus('Finishing your sticker…');
+      return encodeSticker(bitmap);
+    } finally {
+      try { bitmap?.close?.(); } catch (e) {}
     }
   }
 
@@ -390,14 +404,15 @@
   function renderPalette() {
     palette.innerHTML = `
       <h4>🎨 Stickers</h4>
-      <p class="hint">Tap one to drop it on this page. “Make a sticker” cuts the background out of your photo.</p>
+      <p class="hint">Tap one to drop it on this page. “Add a sticker” keeps your picture as it is; “Make a sticker” cuts the background out.</p>
       <div class="pg">
         ${STICKERS.map(s => `<button class="pslot" type="button" data-kind="emoji" data-id="${s.id}" title="${s.name}">${s.icon}</button>`).join('')}
         ${imports.map(s => `<button class="pslot imported" type="button" data-kind="image" data-id="${s.id}" title="Imported sticker"><img src="${s.src}" alt="Imported sticker"></button>`).join('')}
       </div>
       <p class="status" id="sticker-status"></p>
       <div class="row">
-        <button type="button" id="sticker-import-btn">✂️ Make a sticker</button>
+        <button type="button" id="sticker-add-btn">➕ Add a sticker</button>
+        <button type="button" id="sticker-make-btn">✂️ Make a sticker</button>
         <button type="button" id="sticker-clear-btn">Clear this page</button>
         <input type="file" id="sticker-file" accept="image/*" hidden>
       </div>`;
@@ -406,13 +421,15 @@
       slot.addEventListener('click', () => placeSticker(slot.dataset.kind, slot.dataset.id));
     });
     const fileInput = palette.querySelector('#sticker-file');
-    palette.querySelector('#sticker-import-btn').addEventListener('click', () => fileInput.click());
+    palette.querySelector('#sticker-add-btn').addEventListener('click', () => { importMode = 'add'; fileInput.click(); });
+    palette.querySelector('#sticker-make-btn').addEventListener('click', () => { importMode = 'make'; fileInput.click(); });
     fileInput.addEventListener('change', async () => {
       const file = fileInput.files && fileInput.files[0];
       fileInput.value = '';
       if (!file) return;
+      const making = importMode === 'make';
       try {
-        const base64 = await makeSticker(file, setPaletteStatus);
+        const base64 = making ? await makeSticker(file, setPaletteStatus) : await plainSticker(file, setPaletteStatus);
         setPaletteStatus('Saving your sticker…');
         const json = await api({ action: 'import', image: base64 });
         imports = Array.isArray(json.imports) ? json.imports : imports;
@@ -420,8 +437,9 @@
         setPaletteStatus('Sticker ready — tap it to place it.');
         if (json.sticker) placeSticker('image', json.sticker.id);
       } catch (e) {
-        setPaletteStatus(e.message || 'Could not make that sticker.');
-        if (window.siteDialog) window.siteDialog.alert(e.message || 'Could not make that sticker.', { title: 'Stickers' });
+        const msg = e.message || (making ? 'Could not make that sticker.' : 'Could not add that sticker.');
+        setPaletteStatus(msg);
+        if (window.siteDialog) window.siteDialog.alert(msg, { title: 'Stickers' });
       }
     });
     palette.querySelector('#sticker-clear-btn').addEventListener('click', async () => {
