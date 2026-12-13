@@ -86,11 +86,25 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  const { request, env } = context;
+  let body;
+  try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid JSON' }, 400); }
+  if (!body || typeof body !== 'object') return jsonResponse({ error: 'Invalid request body' }, 400);
+  // Two people saving at the same moment used to fail with a version
+  // mismatch — re-read the latest file and try the save again instead.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await handlePost(env, body);
+    } catch (e) {
+      if (!/does not match/i.test(e.message || '') || attempt === 2) {
+        return jsonResponse({ error: e.message || 'Internal server error' }, 500);
+      }
+    }
+  }
+}
+
+async function handlePost(env, body) {
   try {
-    const { request, env } = context;
-    let body;
-    try { body = await request.json(); } catch { return jsonResponse({ error: 'Invalid JSON' }, 400); }
-    if (!body || typeof body !== 'object') return jsonResponse({ error: 'Invalid request body' }, 400);
 
     const store = await getStore(env);
     const action = body.action || '';
@@ -122,6 +136,6 @@ export async function onRequestPost(context) {
 
     return jsonResponse({ error: 'Unknown action' }, 400);
   } catch (e) {
-    return jsonResponse({ error: e.message || 'Internal server error' }, 500);
+    throw e;
   }
 }
