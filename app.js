@@ -1244,6 +1244,78 @@
     await load();
   }
 
+  // --- Suggestions page ---
+  async function initSuggestions() {
+    const list = $('suggestionList');
+    if (!list) return;
+    let suggestions = [];
+    const render = () => {
+      $('suggestionEmpty').hidden = suggestions.length !== 0;
+      const order = { new: 0, done: 1, dismissed: 2 };
+      const sorted = [...suggestions].sort((a, b) => order[a.status] - order[b.status] || (b.createdAt || '').localeCompare(a.createdAt || ''));
+      list.innerHTML = sorted.map(item => {
+        const statusLabel = item.status === 'done' ? '✅ Done' : item.status === 'dismissed' ? '✕ Dismissed' : '🆕 New';
+        return `<div class="list-item">
+          <div class="item-info">
+            <span class="item-title">${esc(item.text)}</span>
+            <span class="item-meta">${esc(userName(item.by))} · ${esc(formatWhen(item.createdAt))} · ${statusLabel}</span>
+          </div>
+          <div class="item-actions">
+            ${item.status !== 'done' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="done">Done</button>` : ''}
+            ${item.status !== 'dismissed' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="dismissed">Dismiss</button>` : ''}
+            ${item.status !== 'new' ? `<button class="btn btn-secondary btn-small" type="button" data-suggestion-status="${esc(item.id)}" data-status="new">Reopen</button>` : ''}
+            <button class="btn btn-danger btn-small" type="button" data-suggestion-remove="${esc(item.id)}">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+      list.querySelectorAll('[data-suggestion-status]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            setStatus('Saving…');
+            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'status', id: btn.dataset.suggestionStatus, status: btn.dataset.status }) });
+            suggestions = Array.isArray(json.suggestions) ? json.suggestions : suggestions;
+            render();
+            setStatus('');
+          } catch (e) { setStatus(e.message, 'err'); }
+        });
+      });
+      list.querySelectorAll('[data-suggestion-remove]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const ok = await window.siteDialog.confirm('Delete this idea for good?', { title: 'Delete idea?', okLabel: 'Delete', danger: true });
+          if (!ok) return;
+          try {
+            setStatus('Deleting…');
+            const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'remove', id: btn.dataset.suggestionRemove }) });
+            suggestions = Array.isArray(json.suggestions) ? json.suggestions : suggestions;
+            render();
+            setStatus('');
+          } catch (e) { setStatus(e.message, 'err'); }
+        });
+      });
+    };
+    const load = async () => {
+      try {
+        const json = await api('/api/suggestions');
+        suggestions = Array.isArray(json.suggestions) ? json.suggestions : [];
+      } catch (e) { setStatus(e.message, 'err'); }
+      render();
+    };
+    $('suggestionAddBtn')?.addEventListener('click', async () => {
+      const input = $('suggestionInput');
+      const text = (input.value || '').trim();
+      if (!text) { input.focus(); return; }
+      try {
+        setStatus('Saving…');
+        const json = await api('/api/suggestions', { method: 'POST', body: JSON.stringify({ action: 'add', text, by: currentUserId() }) });
+        suggestions = Array.isArray(json.suggestions) ? json.suggestions : suggestions;
+        input.value = '';
+        render();
+        setStatus('Idea added — Luke will look it over.');
+      } catch (e) { setStatus(e.message, 'err'); }
+    });
+    await load();
+  }
+
   async function init() {
     const onLoginPage = !!$('userGrid');
     if (!onLoginPage && !currentUserId()) {
@@ -1264,6 +1336,7 @@
     initTodo();
     initCalendar();
   initActivity();
+  initSuggestions();
   }
 
   if (document.readyState === 'loading') {

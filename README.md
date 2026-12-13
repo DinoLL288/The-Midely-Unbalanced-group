@@ -15,6 +15,7 @@ Live at:
 | `index.html` | Home — links to the three tools, with a live count on each card |
 | `calendar.html` | Shared month calendar. Click a day to add an event (with start and end times), click an event to edit or delete it. Mark your own unavailable days and see everyone else's on the calendar. Upcoming events are listed underneath |
 | `bucket.html` | Bucket list — things we want to do together, with a progress bar |
+| `suggestions.html` | Suggestions — ideas for the site, for Luke to look over before anything gets built |
 | `todo.html` | To-do list — the practical stuff, with a progress bar. Give a task a date/time and it shows on the calendar too |
 
 ## How the data works
