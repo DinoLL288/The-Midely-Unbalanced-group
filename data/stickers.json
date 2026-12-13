@@ -159,16 +159,6 @@
       "y": 153,
       "size": 4,
       "user": "u6"
-    },
-    {
-      "id": "e8a21d9e-c7eb-47f8-bf99-2e03c31ab6a8",
-      "stickerId": "857bf966-4e32-461b-b1a6-d7cd3b68ea84",
-      "kind": "image",
-      "page": "login",
-      "x": 734,
-      "y": 445,
-      "size": 1,
-      "user": "u6"
     }
   ],
   "imports": [
