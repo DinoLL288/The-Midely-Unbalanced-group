@@ -3,6 +3,10 @@
 A little shared website for the group: a calendar, a bucket list, and a
 to-do list that everyone can see and edit from any device.
 
+Live at:
+- https://the-mildly-unbalanced-group.pages.dev (current address)
+- https://the-midely-unbalanced-group.pages.dev (old address, still works for now)
+
 ## Pages
 
 | Page | What it does |
