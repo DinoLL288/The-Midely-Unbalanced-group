@@ -29,6 +29,16 @@
       "y": 489,
       "size": 1,
       "user": "u1"
+    },
+    {
+      "id": "3c67241d-4578-469e-9728-df493fc72351",
+      "stickerId": "adddaaa7-f540-4ec8-863b-9f26f012088a",
+      "kind": "image",
+      "page": "index",
+      "x": 960,
+      "y": 473,
+      "size": 1,
+      "user": "u1"
     }
   ],
   "imports": [
