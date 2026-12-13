@@ -9,7 +9,23 @@
       "y": 145,
       "size": 1,
       "user": "u4"
+    },
+    {
+      "id": "46924e2d-2ca2-4df2-9d06-1e692eba2d01",
+      "stickerId": "38867b15-13e3-48d5-b0ea-54c299cec3c3",
+      "kind": "image",
+      "page": "todo",
+      "x": 274,
+      "y": 496,
+      "size": 4,
+      "user": "u1"
     }
   ],
-  "imports": []
+  "imports": [
+    {
+      "id": "38867b15-13e3-48d5-b0ea-54c299cec3c3",
+      "src": "stickers/38867b15-13e3-48d5-b0ea-54c299cec3c3.png",
+      "user": "u1"
+    }
+  ]
 }
