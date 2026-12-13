@@ -383,7 +383,7 @@
         <form class="site-dialog-form" method="dialog">
           <p class="site-dialog-eyebrow">Make it yours</p>
           <h2 class="site-dialog-title">Custom theme</h2>
-          <p class="site-dialog-message">Pick a few colours — the rest are matched automatically. Only your account sees this.</p>
+          <p class="site-dialog-message">Make your own theme.</p>
           <div class="theme-editor-grid">
             ${fields.map(([key, label]) => `
               <label class="theme-field">
