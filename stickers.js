@@ -26,6 +26,126 @@
   ];
   const pageKey = (location.pathname.split('/').pop() || 'index').replace(/\.html$/i, '') || 'index';
 
+  // --- Sticker maker -------------------------------------------------
+  // Ported from the Charlotte- site's photo-to-sticker flow, minus the
+  // photo storage: you upload an image, the background is cut out in the
+  // browser, and the finished sticker joins the shared palette. The
+  // original upload never leaves this device. The cutout model is loaded
+  // on demand from a CDN (cached by the browser after the first use).
+  const CUTOUT_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
+  const STICKER_SIZE_STEPS = [512, 384, 256, 192];
+  const MAX_STICKER_BASE64 = 700000; // matches /api/stickers import limit
+  let cutoutModulePromise = null;
+  let paletteStatus = '';
+
+  function setPaletteStatus(text) {
+    paletteStatus = text || '';
+    const el = palette.querySelector('#sticker-status');
+    if (el) el.textContent = paletteStatus;
+  }
+
+  function fitSize(width, height, maxSide) {
+    const w = Math.max(1, Math.round(Number(width) || 0));
+    const h = Math.max(1, Math.round(Number(height) || 0));
+    const longest = Math.max(w, h);
+    if (longest <= maxSide) return { width: w, height: h };
+    const scale = maxSide / longest;
+    return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+  }
+
+  function drawOnCanvas(source, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('This browser could not draw that image.');
+    ctx.drawImage(source, 0, 0, width, height);
+    return canvas;
+  }
+
+  function canvasToBlob(canvas, type) {
+    return new Promise(resolve => canvas.toBlob(resolve, type));
+  }
+
+  async function decodeImage(blob) {
+    if (typeof createImageBitmap === 'function') return await createImageBitmap(blob);
+    const url = URL.createObjectURL(blob);
+    try {
+      return await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Could not read that image.'));
+        img.src = url;
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function loadCutoutLibrary() {
+    if (!cutoutModulePromise) {
+      cutoutModulePromise = import(CUTOUT_URL).catch(error => {
+        cutoutModulePromise = null;
+        throw error;
+      });
+    }
+    return cutoutModulePromise;
+  }
+
+  async function cutoutBitmap(bitmap, onStatus) {
+    onStatus('Loading the sticker maker…');
+    const module = await loadCutoutLibrary();
+    const removeBackground = module.default || module.removeBackground;
+    if (typeof removeBackground !== 'function') throw new Error('The sticker maker did not load.');
+    // The model resizes internally to 1024px; a 512px input is plenty.
+    const size = fitSize(bitmap.width, bitmap.height, 512);
+    const blob = await canvasToBlob(drawOnCanvas(bitmap, size.width, size.height), 'image/png');
+    if (!blob) throw new Error('Could not prepare that image.');
+    onStatus('Cutting out the background…');
+    const cut = await removeBackground(blob, {
+      model: 'isnet_quint8',
+      output: { format: 'image/png' },
+      progress: (key, current, total) => {
+        if (typeof key === 'string' && key.startsWith('compute:')) {
+          onStatus('Cutting out the background…');
+        } else if (total > 0) {
+          onStatus('Loading the sticker maker… ' + Math.round((current / total) * 100) + '%');
+        }
+      }
+    });
+    return await decodeImage(cut);
+  }
+
+  function encodeSticker(bitmap) {
+    for (const maxSide of STICKER_SIZE_STEPS) {
+      const size = fitSize(bitmap.width, bitmap.height, maxSide);
+      const base64 = drawOnCanvas(bitmap, size.width, size.height).toDataURL('image/png').split(',')[1] || '';
+      if (base64 && base64.length <= MAX_STICKER_BASE64) return base64;
+    }
+    throw new Error('That image is too detailed to make into a sticker. Try a simpler one.');
+  }
+
+  async function makeSticker(file, onStatus) {
+    onStatus('Reading your image…');
+    const original = await decodeImage(file);
+    let source = original;
+    try {
+      source = await cutoutBitmap(original, onStatus);
+    } catch (error) {
+      // The model may be blocked or offline; the whole image still makes
+      // a good sticker, so fall back instead of failing.
+      onStatus('Cutout unavailable — using the whole image…');
+      source = original;
+    }
+    try {
+      onStatus('Finishing your sticker…');
+      return encodeSticker(source);
+    } finally {
+      try { original?.close?.(); } catch (e) {}
+      if (source !== original) { try { source?.close?.(); } catch (e) {} }
+    }
+  }
+
   let placements = [];
   let imports = [];
   let selectedId = null;
@@ -51,6 +171,7 @@
     #sticker-palette .row { margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; }
     #sticker-palette .row button { min-height:38px; padding:8px 14px; border:1px solid #bfd3e0; border-radius:999px; background:#fff; color:#1f5778; font:inherit; font-weight:600; font-size:.88rem; cursor:pointer; }
     #sticker-palette .row button:hover { background:#e4eff5; }
+    #sticker-palette .status { margin:8px 0 0; font-size:.78rem; color:#73591f; min-height:1em; }
     #sticker-bin { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:998; width:64px; height:64px; border-radius:50%; background:rgba(192,57,43,.92); color:#fff; font-size:1.7rem; display:none; place-items:center; box-shadow:0 6px 18px rgba(0,0,0,.3); pointer-events:none; }
     #sticker-bin.show { display:grid; }
     #sticker-bin.over { background:#e74c3c; transform:translateX(-50%) scale(1.15); }
@@ -269,16 +390,18 @@
   function renderPalette() {
     palette.innerHTML = `
       <h4>🎨 Stickers</h4>
-      <p class="hint">Tap one to drop it on this page. Drag stickers to move them, drag to the bin to bin them.</p>
+      <p class="hint">Tap one to drop it on this page. “Make a sticker” cuts the background out of your photo.</p>
       <div class="pg">
         ${STICKERS.map(s => `<button class="pslot" type="button" data-kind="emoji" data-id="${s.id}" title="${s.name}">${s.icon}</button>`).join('')}
         ${imports.map(s => `<button class="pslot imported" type="button" data-kind="image" data-id="${s.id}" title="Imported sticker"><img src="${s.src}" alt="Imported sticker"></button>`).join('')}
       </div>
+      <p class="status" id="sticker-status"></p>
       <div class="row">
-        <button type="button" id="sticker-import-btn">➕ Add your own</button>
+        <button type="button" id="sticker-import-btn">✂️ Make a sticker</button>
         <button type="button" id="sticker-clear-btn">Clear this page</button>
         <input type="file" id="sticker-file" accept="image/*" hidden>
       </div>`;
+    setPaletteStatus(paletteStatus);
     palette.querySelectorAll('.pslot').forEach(slot => {
       slot.addEventListener('click', () => placeSticker(slot.dataset.kind, slot.dataset.id));
     });
@@ -286,15 +409,19 @@
     palette.querySelector('#sticker-import-btn').addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', async () => {
       const file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
       if (!file) return;
       try {
-        const base64 = await window.imageFileToBase64(file, { size: 256, square: false, type: 'image/png' });
+        const base64 = await makeSticker(file, setPaletteStatus);
+        setPaletteStatus('Saving your sticker…');
         const json = await api({ action: 'import', image: base64 });
         imports = Array.isArray(json.imports) ? json.imports : imports;
         renderPalette();
+        setPaletteStatus('Sticker ready — tap it to place it.');
         if (json.sticker) placeSticker('image', json.sticker.id);
       } catch (e) {
-        if (window.siteDialog) window.siteDialog.alert(e.message, { title: 'Stickers' });
+        setPaletteStatus(e.message || 'Could not make that sticker.');
+        if (window.siteDialog) window.siteDialog.alert(e.message || 'Could not make that sticker.', { title: 'Stickers' });
       }
     });
     palette.querySelector('#sticker-clear-btn').addEventListener('click', async () => {
