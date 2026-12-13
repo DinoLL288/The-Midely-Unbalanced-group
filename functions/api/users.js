@@ -213,9 +213,11 @@ async function handlePost(env, body) {
         user.customTheme = customTheme;
       }
       user.theme = body.theme;
+      const actor = store.users.find(v => v && v.id === body.by);
+      const by = actor && actor.id !== user.id ? ` (${actor.name})` : '';
       const message = body.theme === 'custom'
-        ? `Set ${user.name}'s custom theme`
-        : `Set ${user.name}'s theme to ${body.theme}`;
+        ? `Set ${user.name}'s custom theme${by}`
+        : `Set ${user.name}'s theme to ${body.theme}${by}`;
       await saveStore(store, message);
       return jsonResponse({ ok: true, users: store.users });
     }

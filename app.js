@@ -510,7 +510,7 @@
               renderThemePicker();
               setStatus('Saving…');
               try {
-                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme: palette }) });
+                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme: palette, by: currentUserId() }) });
                 setStatus('');
               } catch (e) { setStatus(e.message, 'err'); }
             });
@@ -525,7 +525,7 @@
               renderThemePicker();
               setStatus('Saving…');
               try {
-                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme }) });
+                await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme: 'custom', customTheme, by: currentUserId() }) });
                 setStatus('');
               } catch (e) { setStatus(e.message, 'err'); }
             });
@@ -535,7 +535,7 @@
           me.theme = theme;
           renderThemePicker();
           try {
-            await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme }) });
+            await api('/api/users', { method: 'POST', body: JSON.stringify({ action: 'theme', id: me.id, theme, by: currentUserId() }) });
           } catch (e) { setStatus(e.message, 'err'); }
         });
       });
