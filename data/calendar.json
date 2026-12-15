@@ -54,6 +54,17 @@
       "addedBy": "u1",
       "repeat": "yearly",
       "repeatUntil": ""
+    },
+    {
+      "id": "8cb845dd-ba29-4c2c-8644-7b8fbda61156",
+      "title": "Hangout?",
+      "date": "2027-01-17",
+      "startTime": "09:10",
+      "endTime": "",
+      "notes": "",
+      "addedBy": "u1",
+      "repeat": "",
+      "repeatUntil": ""
     }
   ]
 }
