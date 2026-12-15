@@ -68,7 +68,7 @@
       "avatar": "🎮",
       "color": "#4aa8e0",
       "avatarImage": "avatars/u3.jpg?v=1797166862552",
-      "theme": "black-white",
+      "theme": "custom",
       "customTheme": {
         "bg": "#edf8ff",
         "bgDeep": "#dfe9f0",
